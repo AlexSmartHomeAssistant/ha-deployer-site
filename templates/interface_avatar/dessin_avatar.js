@@ -36,7 +36,7 @@
 (function (G) {
   'use strict';
 
-  var VERSION = '2026.11.19';
+  var VERSION = '2026.12.02';
   var ORDRE = ['jarvis', 'vision', 'skynet', 'hal_9000', 'c3po', 'baymax', 'glados', 'robocop',
     'agent_smith', 'samantha', 'cortana', 'walle', 'daft_punk', 'ava', 'tars', 'wopr', 'm3gan',
     'viki', 'muthur', 'sonny', 'tron'];
@@ -707,7 +707,7 @@
   };
 
   /* =====================================================================
-   *  TETES DE METAL — Skynet / T-800 (repris du dessin du 28/09/2026),
+   *  TETES DE METAL — le T-800 (avatar `skynet`, repris du dessin du 28/09/2026),
    *  RoboCop, C-3PO. Coordonnees d'origine 290 x 196 comme les visages,
    *  placees par PLACE_VISAGE.
    * ===================================================================== */
@@ -918,8 +918,8 @@
       /* trame de telemetrie : grille vectorielle, reperes */
       var trame = '';
       for (i = 0; i <= 10; i++) trame += ligne(i * 40, 0, i * 40, 400, { stroke: CY, 'stroke-opacity': '.12' }) + ligne(0, i * 40, 400, i * 40, { stroke: CY, 'stroke-opacity': '.12' });
-      var reperes = texte(14, 22, 'OCP-001 // TARGET ACQ', { fill: CY, 'fill-opacity': '.7' }) + texte(14, 36, 'THERMAL 34.6°C', { fill: RO, 'fill-opacity': '.7' }) +
-        texte(270, 22, 'DIRECTIVE 1-3', { fill: CY, 'fill-opacity': '.7' });
+      var reperes = texte(14, 22, 'UNIT-01 // SCAN', { fill: CY, 'fill-opacity': '.7' }) + texte(14, 36, 'THERMAL 34.6°C', { fill: RO, 'fill-opacity': '.7' }) +
+        texte(270, 22, 'PATROL 01', { fill: CY, 'fill-opacity': '.7' });
       var fond = rect(0, 0, 400, 400, { fill: u('fond') }) + trame + ville + fen +
         g({ 'font-family': 'ui-monospace, Menlo, Consolas, monospace', 'font-size': 9 }, reperes) +
         g({ 'class': 'av-glisse', style: '--d:9s;--h:400px' }, rect(-400, 0, 3, 400, { fill: CY, 'fill-opacity': '.35' })) +
@@ -1849,8 +1849,40 @@
       '.av-portrait[data-corps] .av-portrait-in{animation:none!important;transform-origin:0 0!important}',
       S.PR + '.av-portrait[data-corps] .av-portrait-in{animation:avc-pcalcul-o .9s steps(1,end) infinite!important}',
       '@keyframes avc-pcalcul-o{0%,100%{opacity:1}22%{opacity:.7}24%{opacity:1}61%{opacity:.82}63%{opacity:1}}',
-      '.av-sourcils{position:absolute;pointer-events:none;opacity:0}',
-      '.av-portrait[data-pret] .av-sourcils{opacity:1}',
+      '.av-sourcils,.av-paupieres{position:absolute;pointer-events:none;opacity:0}',
+      '.av-portrait[data-pret] .av-sourcils,.av-portrait[data-pret] .av-paupieres{opacity:1}',
+      /* les lueurs d'un portrait (Ava : la maille du crane) : de la lumiere AJOUTEE a la photo */
+      '.av-portrait svg.av-lueurs{mix-blend-mode:screen}',
+      /* VISIERES LED : de la lumiere sous le verre ; les colonnes se revelent de bas en haut (`--k` :
+         l'amplitude propre a chaque colonne) */
+      '.av-portrait svg.av-leds{mix-blend-mode:screen}',
+      /* le faisceau d'une visiere (`lueurs.balayage`) : un aller-retour, a la vitesse de l'etat */
+      '.av-scan{transform-box:view-box;opacity:.4;animation:avc-scan 6s ease-in-out infinite alternate}',
+      '@keyframes avc-scan{from{transform:translateX(0)}to{transform:translateX(var(--course,0px))}}',
+      S.L + '.av-scan{opacity:.75;animation-duration:2.6s}',
+      S.S + '.av-scan{opacity:.85;animation-duration:2s}',
+      S.PR + '.av-scan{opacity:1;animation-duration:.9s}',
+      '.av-scan-voix{opacity:0;transition:opacity .1s linear}',
+      S.AU + '.av-scan-voix{opacity:calc(var(--bouche,0) * .45)}',
+      /* les optiques (`lueurs.optiques`) : repos 4,5 s, ecoute avivee, reflexion qui vacille, parole */
+      '.av-optique{transform-box:fill-box;transform-origin:50% 50%;opacity:.5;animation:avc-optique 4.5s ease-in-out infinite}',
+      '@keyframes avc-optique{0%,100%{opacity:.4}50%{opacity:.75}}',
+      S.L + '.av-optique{animation:avc-optique-e 1.3s ease-in-out infinite}',
+      '@keyframes avc-optique-e{0%,100%{opacity:.85;transform:scale(1)}50%{opacity:1;transform:scale(1.15)}}',
+      S.PR + '.av-optique{animation:avc-optique-p .5s linear infinite}',
+      '@keyframes avc-optique-p{0%,100%{opacity:.95}50%{opacity:.55}}',
+      S.S + '.av-optique{opacity:.8;animation-duration:2.2s}',
+      S.AU + '.av-optique{animation:none;opacity:calc(.6 + var(--bouche,0) * .4);transition:opacity .08s linear}',
+      '.av-led-fond{opacity:.07}',
+      '.av-led-col{clip-path:inset(calc(100% - var(--k,1) * 22%) 0 0 0);animation:avc-led-eq 2.4s ease-in-out infinite}',
+      '@keyframes avc-led-eq{0%,100%{clip-path:inset(calc(100% - var(--k,1) * 12%) 0 0 0)}50%{clip-path:inset(calc(100% - var(--k,1) * 36%) 0 0 0)}}',
+      S.L + '.av-led-col{animation:avc-led-ecoute 1.2s ease-in-out infinite}',
+      '@keyframes avc-led-ecoute{0%,100%{clip-path:inset(calc(100% - var(--k,1) * 22%) 0 0 0)}50%{clip-path:inset(calc(100% - var(--k,1) * 58%) 0 0 0)}}',
+      S.PR + '.av-led-col{animation:avc-led-calc .45s steps(2,end) infinite}',
+      '@keyframes avc-led-calc{0%{clip-path:inset(0 0 0 0)}50%{clip-path:inset(85% 0 0 0)}100%{clip-path:inset(30% 0 0 0)}}',
+      S.S + '.av-led-col{animation:avc-led-parle 1.1s linear infinite}',
+      kfParole('avc-led-parle', function (v) { return 'clip-path:inset(calc(100% - (10% + ' + v + ' * var(--k,1) * 90%)) 0 0 0)'; }),
+      S.AU + '.av-led-col{animation:none;clip-path:inset(calc(100% - (8% + var(--bouche,0) * var(--k,1) * 92%)) 0 0 0);transition:clip-path .08s linear}',
       '.av-corps{transform-box:view-box;animation:avc-souffle 5.2s ease-in-out infinite}',
       '@keyframes avc-souffle{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.8px)}}',
       '.av-pose{transform-box:view-box;transition:transform .8s cubic-bezier(.25,.8,.3,1)}',
@@ -1978,17 +2010,128 @@
     }
     /* les sourcils : un canevas sur le front, du haut de la zone au haut des verres (`sourcils`) */
     var sourcils = '', so = p.sourcils;
-    if (so && so.ligne > so.haut && so.bas > so.ligne && so.droite > so.gauche) {
+    if (so && zoneSourcils(so)) {
       sourcils = '<canvas class="av-sourcils" width="2" height="2" style="left:' + f2(so.gauche * 100) + '%;top:' + f2(so.haut * 100) +
-        '%;width:' + f2((so.droite - so.gauche) * 100) + '%;height:' + f2((so.bas - so.haut) * 100) + '%" data-sourcils="' +
+        '%;width:' + f2((so.droite - so.gauche) * 100) + '%;height:' + f2((zoneSourcils(so) - so.haut) * 100) + '%" data-sourcils="' +
         JSON.stringify(so).replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '"></canvas>';
     }
-    return '<div class="av-portrait" style="--pdy:' + f((p.dy || 0) * 100) + '%;--pech:' + f1(p.ech || 1) + '">' +
-      '<div class="av-portrait-in"><img alt="" decoding="async" draggable="false" src="' + p.u + '"' +
+    /* les paupieres : un canevas sur les deux yeux (`yeux` : pli, bord de la paupiere, bas de l'oeil) */
+    var paupieres = '', ye = p.yeux;
+    if (ye && ye.length) {
+      var bo = boiteYeux(ye);
+      paupieres = '<canvas class="av-paupieres" width="2" height="2" style="left:' + f2(bo[0] * 100) + '%;top:' + f2(bo[1] * 100) +
+        '%;width:' + f2((bo[2] - bo[0]) * 100) + '%;height:' + f2((bo[3] - bo[1]) * 100) + '%" data-yeux="' +
+        JSON.stringify(ye).replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '"></canvas>';
+    }
+    /* les lueurs : des pulsations de la teinte de l'avatar dans une zone de la photo (Ava : la maille
+       du crane), en reflexion ; une lueur fixe et faible a l'ecoute */
+    var lueurs = '', lu = p.lueurs;
+    if (lu && lu.zones && lu.zones.length) {
+      var lx0 = 1, lx1 = 0, ly0 = 1, ly1 = 0, clipL = '';
+      lu.zones.forEach(function (poly) {
+        clipL += '<polygon points="' + poly.map(function (q) {
+          lx0 = Math.min(lx0, q[0]); lx1 = Math.max(lx1, q[0]); ly0 = Math.min(ly0, q[1]); ly1 = Math.max(ly1, q[1]);
+          return f(q[0] * 1000) + ',' + f(q[1] * 1000);
+        }).join(' ') + '"/>';
+      });
+      var bulles = '', degrade = '', optiques = '';
+      if (lu.optiques) {
+        /* des OPTIQUES (le T-800 : ses deux yeux rouges) : un halo centre sur chaque zone, deborde un peu
+           sur le metal (lumiere AJOUTEE, mode ecran) ; il respire au repos, s'avive a l'ecoute, vacille en
+           reflexion et suit la voix quand l'avatar parle */
+        var co = lu.optiques.couleur || p.teinte || CY;
+        degrade = '<radialGradient id="' + P + 'opt">' + stops([[0, '#fff2ee', .95], [.2, co, .9], [.5, co, .4], [1, co, 0]]) + '</radialGradient>';
+        lu.zones.forEach(function (poly) {
+          var ox0 = 1, ox1 = 0, oy0 = 1, oy1 = 0;
+          poly.forEach(function (q) { ox0 = Math.min(ox0, q[0]); ox1 = Math.max(ox1, q[0]); oy0 = Math.min(oy0, q[1]); oy1 = Math.max(oy1, q[1]); });
+          optiques += cercle((ox0 + ox1) * 500, (oy0 + oy1) * 500, Math.max(ox1 - ox0, oy1 - oy0) * 500 * 2.4,
+            { fill: 'url(#' + P + 'opt)', 'class': 'av-optique' });
+        });
+      } else if (lu.balayage) {
+        /* un FAISCEAU qui parcourt la zone (une fente de visiere) : lent au repos, plus vif a l'ecoute et
+           en parole, rapide en reflexion ; quand l'avatar parle, la fente s'eclaire aussi avec sa voix */
+        var cb = lu.balayage.couleur || p.teinte || CY, lb = Math.max(18, (lx1 - lx0) * 1000 * .16);
+        degrade = '<linearGradient id="' + P + 'scan">' + stops([[0, cb, 0], [.4, cb, .8], [.5, '#fff4f2', 1], [.6, cb, .8], [1, cb, 0]]) + '</linearGradient>';
+        bulles = rect(lx0 * 1000, ly0 * 1000, lb, (ly1 - ly0) * 1000, { fill: 'url(#' + P + 'scan)', 'class': 'av-scan',
+          style: '--course:' + f((lx1 - lx0) * 1000 - lb) + 'px' }) +
+          rect(lx0 * 1000, ly0 * 1000, (lx1 - lx0) * 1000, (ly1 - ly0) * 1000, { fill: cb, 'class': 'av-scan-voix' });
+      } else {
+        for (var j = 0; j < 9; j++) {
+          bulles += cercle(lx0 * 1000 + R() * (lx1 - lx0) * 1000, ly0 * 1000 + R() * (ly1 - ly0) * 1000, 45 + R() * 70,
+            { fill: 'url(#' + P + 'lu)', 'class': 'av-pulse', style: '--d:' + (.9 + R() * 1.4).toFixed(1) + 's;animation-delay:-' +
+              (R() * 2).toFixed(1) + 's;--o0:.1;--o1:.95' });
+        }
+      }
+      lueurs = '<svg class="av-lueurs" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">' +
+        '<defs><radialGradient id="' + P + 'lu">' + stops([[0, '#eafaff', .95], [.4, p.teinte || CY, .7], [1, p.teinte || CY, 0]]) +
+        '</radialGradient>' + degrade + '<clipPath id="' + P + 'crane">' + clipL + '</clipPath></defs>' +
+        (optiques || '<g clip-path="url(#' + P + 'crane)">' + (lu.balayage ? bulles : '<g class="av-calc">' + bulles + '</g>') +
+        '<g class="av-ecoute"><rect x="0" y="0" width="1000" height="1000" fill="' + (p.teinte || CY) + '" fill-opacity=".16"/></g></g>') + '</svg>';
+    }
+    /* les VISIERES LED (`leds` : Daft Punk) : derriere le verre de chaque zone, une matrice de diodes
+       en colonnes d'egaliseur qui s'allument de bas en haut (des diodes ENTIERES, decoupees, jamais
+       ecrasees) : au repos elles ondulent a peine, a l'ecoute plus vite, en reflexion elles clignotent
+       par paliers, et quand l'avatar parle elles suivent sa voix (`--bouche`). */
+    var lp = p.leds || {}, zonesLed = (lp.zones || []).filter(function (z) { return z && z.length > 2; });
+    var ledsSvg = function (zones, suffixe) {
+      if (!zones.length) return '';
+      var pas = Math.max(4, (+lp.pas || 0.011) * 1000), couls = lp.couleurs && lp.couleurs.length ? lp.couleurs : [p.teinte || CY];
+      var Rl = graine(hash(id + 'leds' + suffixe) || 1), clipL = '', fondL = '', cols = '';
+      zones.forEach(function (poly) {
+        var zx0 = 1, zx1 = 0, zy0 = 1, zy1 = 0;
+        clipL += '<polygon points="' + poly.map(function (q) {
+          zx0 = Math.min(zx0, q[0]); zx1 = Math.max(zx1, q[0]); zy0 = Math.min(zy0, q[1]); zy1 = Math.max(zy1, q[1]);
+          return f(q[0] * 1000) + ',' + f(q[1] * 1000);
+        }).join(' ') + '"/>';
+        var nc = Math.floor((zx1 - zx0) * 1000 / pas), nr = Math.floor((zy1 - zy0) * 1000 / pas);
+        var mx = zx0 * 1000 + ((zx1 - zx0) * 1000 - nc * pas) / 2, my = zy0 * 1000 + ((zy1 - zy0) * 1000 - nr * pas) / 2;
+        for (var c = 0; c < nc; c++) {
+          var diodes = '';
+          for (var j = 0; j < nr; j++) diodes += rect(mx + c * pas + pas * .14, my + j * pas + pas * .14, pas * .72, pas * .72, { rx: f(pas * .16) });
+          fondL += diodes;
+          cols += g({ 'class': 'av-led-col', fill: couls[c % couls.length],
+            style: 'animation-delay:-' + (Rl() * 2.4).toFixed(2) + 's;--k:' + f1(.55 + Rl() * .85) }, diodes);
+        }
+      });
+      return '<svg class="av-leds" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">' +
+        '<defs><clipPath id="' + P + 'leds' + suffixe + '">' + clipL + '</clipPath></defs>' +
+        '<g clip-path="url(#' + P + 'leds' + suffixe + ')"><g class="av-led-fond" fill="#ffffff">' + fondL + '</g>' + cols + '</g></svg>';
+    };
+    var image = '<img alt="" decoding="async" draggable="false" src="' + p.u + '"' +
       ' onload="this.parentNode.parentNode.setAttribute(\'data-pret\', \'\')"' +
-      ' onerror="this.parentNode.parentNode.setAttribute(\'data-ko\', \'\')">' + sourcils + reflets + levres + '</div></div>';
+      ' onerror="this.parentNode.parentNode.setAttribute(\'data-ko\', \'\')">';
+    var cadre = '<div class="av-portrait" style="--pdy:' + f((p.dy || 0) * 100) + '%;--pech:' + f1(p.ech || 1) + '">';
+    /* un DUO (`figures` : [[x0, x1], ...], en fractions de la largeur) : chaque personnage est la meme
+       photo decoupee a sa bande, dans son propre cadre -- le corps les anime chacun a son rythme.
+       Les canevas (bouche, sourcils, paupieres) restent au premier : un duo n'en porte pas. */
+    var figs = (p.figures || []).filter(function (q) { return q && q.length === 2 && q[1] > q[0]; });
+    if (figs.length < 2) {
+      return cadre + '<div class="av-portrait-in">' + image + sourcils + paupieres + reflets + lueurs + ledsSvg(zonesLed, '') + levres +
+        '</div></div>';
+    }
+    var interieur = '';
+    figs.forEach(function (q, k) {
+      var siennes = zonesLed.filter(function (z) {
+        var cx = z.reduce(function (a, pt) { return a + pt[0]; }, 0) / z.length;
+        return cx >= q[0] && cx < q[1];
+      });
+      interieur += '<div class="av-portrait-in" data-figure="' + k + '" data-cx="' + f1((q[0] + q[1]) / 2) + '" style="clip-path:inset(0 ' +
+        f2((1 - q[1]) * 100) + '% 0 ' + f2(q[0] * 100) + '%)">' + image + (k ? '' : sourcils + paupieres + reflets + lueurs + levres) +
+        ledsSvg(siennes, String(k)) + '</div>';
+    });
+    return cadre + interieur + '</div>';
   }
   function f2(v) { return String(Math.round(v * 100) / 100); }
+  /* La boite (fractions de l'image) qui contient les yeux et leurs paupieres. PURE. */
+  function boiteYeux(ye) {
+    var x0 = 1, x1 = 0, y0 = 1, y1 = 0;
+    ye.forEach(function (o) {
+      ['pli', 'marge', 'bas'].forEach(function (k) {
+        (o[k] || []).forEach(function (q) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); });
+      });
+    });
+    return [Math.max(0, x0 - 0.004), Math.max(0, y0 - 0.004), Math.min(1, x1 + 0.004), Math.min(1, y1 + 0.004)];
+  }
 
   /* =====================================================================
    *  SYNTHESE LABIALE SUR UN PORTRAIT (photo detouree)
@@ -2058,10 +2201,15 @@
   function dessinerLevres(g, img, q) {
     var ctx = g.ctx, W = g.W, H = g.H, B = g.B, pas = 2, c, i;
     var p = parametresLevres(q);
+    /* MACHOIRE RIGIDE (`bouche.rigide` : un crane de metal) : les dents du haut tiennent au crane,
+       la machoire seule descend, d'une ouverture presque egale sur la rangee (charniere) ; ni levres
+       qui s'arrondissent, ni dents ni langue dessinees : celles de la photo suffisent. */
+    var rigide = !!B.rigide, leve = rigide ? 0 : 0.16;
+    if (rigide) p.w = 1;
     ctx.clearRect(0, 0, W, H);
     if (!(p.o > 0.015) && Math.abs(p.w - 1) < 0.02) return;
     var G = g.G * p.o, alpha = 1 / p.w - 1, R = Math.max(g.cx, W - g.cx);
-    var gam = Math.max(0.5, 0.85 - (1 - Math.min(1, p.w)) * 1.15);
+    var gam = rigide ? 0.4 : Math.max(0.5, 0.85 - (1 - Math.min(1, p.w)) * 1.15);
     var source = function (x) {
       var u = (x - g.cx) / R, k = Math.abs(u) < 1 ? (1 - u * u) * (1 - u * u) : 0;
       return x + (x - g.cx) * alpha * k;
@@ -2083,7 +2231,7 @@
     var ouv = cols.filter(function (x) { return x.o > 0.05; });
     if (ouv.length > 1) {
       var mil = ouv[Math.floor(ouv.length / 2)];
-      var haut = function (x) { return x.L - 0.16 * x.o; };
+      var haut = function (x) { return x.L - leve * x.o; };
       var bas = function (x) { return x.L + x.o; };
       /* 1. la cavite */
       ctx.beginPath();
@@ -2097,7 +2245,7 @@
       cav.addColorStop(1, B.cavite || '#3a0f08');
       ctx.fillStyle = cav;
       ctx.fill();
-      if (G > 1.2) {
+      if (G > 1.2 && !rigide) {
         ctx.save();
         ctx.clip();
         var dents = function (part, epais, du_bas) {
@@ -2146,7 +2294,7 @@
       var x = cols[i];
       if (x.c >= W) break;
       if (x.o < 0.05) { ctx.drawImage(img, g.x0 + x.s, g.y0, x.sw, H, x.c, 0, pas + 0.5, H); continue; }
-      ctx.drawImage(img, g.x0 + x.s, g.y0, x.sw, x.L, x.c, 0, pas + 0.5, x.L - 0.16 * x.o);
+      ctx.drawImage(img, g.x0 + x.s, g.y0, x.sw, x.L, x.c, 0, pas + 0.5, x.L - leve * x.o);
       ctx.drawImage(img, g.x0 + x.s, g.y0 + x.L, x.sw, H - x.L, x.c, x.L + x.o, pas + 0.5, H - x.L - x.o);
     }
   }
@@ -2244,6 +2392,11 @@
     speaking: { periode: 4.4, souffle: 0.75, balance: 1.35, vitesse: 1.35, penche: 1.01, incline: 0, baisse: 0, sourcils: 0 }
   };
   var BALANCE = [13.1, 7.7, 17.3, 9.4];          /* periodes (s) des oscillateurs du balancement */
+  /* LE CLIGNEMENT (portraits aux yeux visibles) : l'intervalle (s, min..max) entre deux clignements
+     par etat -- moins souvent a l'ecoute (attention), plus souvent en reflexion, parfois double ;
+     fermeture 90 ms, paupiere close 50 ms, ouverture 140 ms. */
+  var CLIGNE = { repos: [3.2, 6.5, 0.12], listening: [5, 9, 0.05], processing: [1.8, 3.6, 0.35], speaking: [2.8, 5.5, 0.1] };
+  var CLIGNE_DUREES = [0.09, 0.05, 0.14];
 
   /* La forme d'un cycle de respiration, 0..1, a la phase `phi` (0..1). PURE. */
   function souffleForme(phi) {
@@ -2273,7 +2426,8 @@
       r[k] = { x: CORPS.repos[k] == null ? 0 : CORPS.repos[k], v: 0 };
     });
     var m = { phi: R(), periode: CORPS.repos.periode, osc: [R(), R(), R(), R()], r: r,
-      vite: 0, lent: 0, microV: 0, microL: 0, ajuste: 0, prochain: 3 + R() * 6 };
+      vite: 0, lent: 0, microV: 0, microL: 0, ajuste: 0, prochain: 3 + R() * 6,
+      cligne: { t: -1, prochain: 1.2 + R() * 3, double: false } };
     m.pas = function (dt, etat, bouche, micro) {
       dt = Math.max(0, Math.min(0.05, +dt || 0));
       if (!CORPS[etat]) etat = 'repos';
@@ -2301,6 +2455,26 @@
       ressort(r.sourcils, c.sourcils, dt, 0.5);
       ressort(r.hoche, accent * 0.6 + acquiesce * 0.3, dt, 0.18);
       ressort(r.flash, accent > 0.35 ? 0.003 : 0, dt, 0.25);
+      /* le clignement */
+      var cl = m.cligne, ferme = 0;
+      cl.prochain -= dt;
+      if (cl.t < 0 && cl.prochain <= 0) {
+        var iv = CLIGNE[etat];
+        cl.t = 0;
+        cl.double = R() < iv[2];
+        cl.prochain = iv[0] + R() * (iv[1] - iv[0]);
+      }
+      if (cl.t >= 0) {
+        cl.t += dt;
+        var F = CLIGNE_DUREES[0], T = CLIGNE_DUREES[1], O = CLIGNE_DUREES[2], u;
+        if (cl.t < F) { u = cl.t / F; ferme = u * u * (3 - 2 * u); }
+        else if (cl.t < F + T) ferme = 1;
+        else if (cl.t < F + T + O) { u = (cl.t - F - T) / O; ferme = 1 - u * u * (3 - 2 * u); }
+        else {
+          cl.t = -1;
+          if (cl.double) { cl.double = false; cl.prochain = 0.12; }
+        }
+      }
       var b = souffleForme(m.phi) * r.souffle.x, bal = r.balance.x, P2 = 2 * Math.PI;
       return {
         souffle: b,
@@ -2310,7 +2484,8 @@
         penche: r.penche.x + r.hoche.x * 0.004,
         tete: r.incline.x,
         baisse: r.baisse.x + r.hoche.x * 1.3,
-        sourcils: r.sourcils.x + r.flash.x
+        sourcils: r.sourcils.x + r.flash.x,
+        paupieres: ferme
       };
     };
     return m;
@@ -2319,15 +2494,17 @@
   /* La pose attenuee (mouvements reduits). PURE. */
   function attenuerCorps(s, k) {
     return { souffle: s.souffle * k, echelle: 1 + (s.echelle - 1) * k, rotation: s.rotation * k, decalage: s.decalage * k,
-      penche: 1 + (s.penche - 1) * k, tete: s.tete * k, baisse: s.baisse * k, sourcils: s.sourcils * k };
+      penche: 1 + (s.penche - 1) * k, tete: s.tete * k, baisse: s.baisse * k, sourcils: s.sourcils * k,
+      paupieres: s.paupieres || 0 };
   }
 
   /* La matrice CSS du cadre (repere : son coin haut-gauche, cote W px) : balancement autour d'un
      pivot sous le cadre (le bassin), respiration depuis le bas (les epaules), la tete autour du
      cou (inclinaison, penche), puis le hochement. PURE. */
-  function matriceCorps(s, W) {
+  function matriceCorps(s, W, cx) {
     W = W || 300;
-    var k = W / 300, M = [1, 0, 0, 1, 0, 0];
+    /* `cx` : le centre du personnage, en fraction de la largeur (un duo : chacun autour du sien) */
+    var k = W / 300, M = [1, 0, 0, 1, 0, 0], X = (cx == null || isNaN(cx) ? 0.5 : +cx) * W;
     function fois(B) {
       M = [M[0] * B[0] + M[2] * B[1], M[1] * B[0] + M[3] * B[1], M[0] * B[2] + M[2] * B[3], M[1] * B[2] + M[3] * B[3],
         M[0] * B[4] + M[2] * B[5] + M[4], M[1] * B[4] + M[3] * B[5] + M[5]];
@@ -2335,10 +2512,10 @@
     function autour(px, py, B) { fois([1, 0, 0, 1, px, py]); fois(B); fois([1, 0, 0, 1, -px, -py]); }
     function rot(deg) { var a = deg * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a); return [c, sn, -sn, c, 0, 0]; }
     fois([1, 0, 0, 1, (s.decalage || 0) * k, 0]);
-    autour(W / 2, 1.6 * W, rot(s.rotation || 0));
-    autour(W / 2, W, [s.echelle || 1, 0, 0, s.echelle || 1, 0, 0]);
-    autour(W / 2, 0.78 * W, rot(s.tete || 0));
-    autour(W / 2, 0.78 * W, [s.penche || 1, 0, 0, s.penche || 1, 0, 0]);
+    autour(X, 1.6 * W, rot(s.rotation || 0));
+    autour(X, W, [s.echelle || 1, 0, 0, s.echelle || 1, 0, 0]);
+    autour(X, 0.78 * W, rot(s.tete || 0));
+    autour(X, 0.78 * W, [s.penche || 1, 0, 0, s.penche || 1, 0, 0]);
     fois([1, 0, 0, 1, 0, (s.baisse || 0) * k]);
     return M;
   }
@@ -2348,21 +2525,49 @@
      front colonne par colonne quand les sourcils se levent (> 0) ou se froncent (< 0) -- le front
      se tasse au-dessus, la peau s'etire sous les sourcils ; les verres ne bougent jamais. Au repos,
      le canevas est vide : la photo seule. */
+  /* Une cote de la zone des sourcils (`ligne`, `pied`, `bas`) : un nombre (une droite) ou une courbe
+     [[x, y], ...] relevee colonne par colonne -- des sourcils bas sur de longs cils (Cortana) ne
+     laissent qu'une mince bande de peau, qui ne suit pas une droite. */
+  function coteSourcils(v, x) {
+    if (typeof v === 'number') return v;
+    return v && v.length > 1 ? interpolerLigne(v, x) : NaN;
+  }
+  /* la zone est valable (ligne sous le haut, bas sous la ligne) : rend le plus bas de `bas`, sinon 0 */
+  function zoneSourcils(so) {
+    if (!so || !(so.droite > so.gauche) || typeof so.haut !== 'number') return 0;
+    var ys = function (v) { return typeof v === 'number' ? [v] : (v && v.length > 1 ? v.map(function (q) { return q[1]; }) : [NaN]); };
+    var li = ys(so.ligne), ba = ys(so.bas), bas = Math.max.apply(null, ba);
+    if (!(Math.min.apply(null, li) > so.haut) || !(Math.min.apply(null, ba) > Math.max.apply(null, li))) return 0;
+    return bas;
+  }
   function preparerSourcils(cv, img) {
     var B;
     try { B = JSON.parse(cv.getAttribute('data-sourcils')); } catch (e) { return null; }
     var N = img.naturalWidth, M = img.naturalHeight;
-    if (!N || !M || !B) return null;
+    if (!N || !M || !B || !zoneSourcils(B)) return null;
     var x0 = Math.round(B.gauche * N), y0 = Math.round(B.haut * M);
-    var W = Math.max(2, Math.round((B.droite - B.gauche) * N)), H = Math.max(2, Math.round((B.bas - B.haut) * M));
-    cv.width = W;
-    cv.height = H;
+    var W = Math.max(2, Math.round((B.droite - B.gauche) * N)), H = 2;
+    /* chaque colonne : ligne (haut des sourcils), pied (bas des sourcils epais), bas (haut de la peau
+       immobile), en rangees entieres de l'image (aucune demi-rangee au raccord) */
+    var L = new Float32Array(W), D = new Float32Array(W), Bc = new Float32Array(W);
     var rampe = Math.max(1, 0.05 * N), P = new Float32Array(W);
     for (var c = 0; c < W; c++) {
-      var u = Math.min(1, c / rampe, (W - 1 - c) / rampe);
+      var u = Math.min(1, c / rampe, (W - 1 - c) / rampe), x = (x0 + c + 0.5) / N;
       P[c] = u <= 0 ? 0 : u * u * (3 - 2 * u);
+      L[c] = Math.round(coteSourcils(B.ligne, x) * M) - y0;
+      Bc[c] = Math.round(coteSourcils(B.bas, x) * M) - y0;
+      var pied = B.pied == null ? NaN : Math.round(coteSourcils(B.pied, x) * M) - y0;
+      D[c] = pied > L[c] && pied < Bc[c] ? pied : 0;
+      H = Math.max(H, Bc[c]);
     }
-    return { x0: x0, y0: y0, W: W, H: H, L: Math.round((B.ligne - B.haut) * M), M: M, P: P, ctx: cv.getContext('2d') };
+    cv.width = W;
+    cv.height = H;
+    /* le canevas exactement sur ses pixels (la zone arrondie au pixel de l'image) */
+    if (cv.style) {
+      cv.style.left = (x0 / N * 100) + '%'; cv.style.top = (y0 / M * 100) + '%';
+      cv.style.width = (W / N * 100) + '%'; cv.style.height = (H / M * 100) + '%';
+    }
+    return { x0: x0, y0: y0, W: W, H: H, L: L, D: D, B: Bc, M: M, P: P, ctx: cv.getContext('2d') };
   }
   function dessinerSourcils(g, img, delta) {
     var ctx = g.ctx, n = 0;
@@ -2370,10 +2575,93 @@
     var d0 = (+delta || 0) * g.M;                         /* en pixels de l'image, + = leves */
     if (Math.abs(d0) < 0.05) return 0;
     for (var c = 0; c < g.W; c++) {
-      var d = d0 * g.P[c];
-      if (Math.abs(d) < 0.05) continue;
-      ctx.drawImage(img, g.x0 + c, g.y0, 1, g.L, c, 0, 1, g.L - d);
-      ctx.drawImage(img, g.x0 + c, g.y0 + g.L, 1, g.H - g.L, c, g.L - d, 1, g.H - g.L + d);
+      var L = g.L[c], D = g.D[c], H = g.B[c], d = d0 * g.P[c];
+      /* froncés, la peau sous les sourcils se tasse : jamais plus que sa hauteur */
+      if (d < 0) d = Math.max(d, -((D || L) < H ? H - (D || L) - 0.5 : 0));
+      else d = Math.min(d, L - 0.5);
+      if (Math.abs(d) < 0.05 || L < 1) continue;
+      ctx.drawImage(img, g.x0 + c, g.y0, 1, L, c, 0, 1, L - d);
+      if (D) {
+        /* des sourcils EPAIS (`pied`) montent d'un bloc ; la peau s'etire entre eux et le pli des paupieres */
+        ctx.drawImage(img, g.x0 + c, g.y0 + L, 1, D - L, c, L - d, 1, D - L);
+        ctx.drawImage(img, g.x0 + c, g.y0 + D, 1, H - D, c, D - d, 1, H - D + d);
+      } else {
+        ctx.drawImage(img, g.x0 + c, g.y0 + L, 1, H - L, c, L - d, 1, H - L + d);
+      }
+      n++;
+    }
+    return n;
+  }
+
+  /* LES PAUPIERES d'un portrait aux yeux visibles (`portrait.yeux` : pour chaque oeil, le `pli` de la
+     paupiere, sa `marge` -- la ligne des cils -- et le `bas` de l'ouverture, en points de l'image) :
+     au clignement, la paupiere (du pli a la ligne des cils) glisse et s'etire jusqu'au bas de l'oeil,
+     colonne par colonne ; ouverte, le canevas est vide : la photo seule. */
+  function interpolerLigne(pts, x) {
+    if (x <= pts[0][0]) return pts[0][1];
+    for (var i = 1; i < pts.length; i++) {
+      if (x <= pts[i][0]) return pts[i - 1][1] + (x - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]) * (pts[i][1] - pts[i - 1][1]);
+    }
+    return pts[pts.length - 1][1];
+  }
+  function preparerPaupieres(cv, img) {
+    var Y;
+    try { Y = JSON.parse(cv.getAttribute('data-yeux')); } catch (e) { return null; }
+    var N = img.naturalWidth, M = img.naturalHeight;
+    if (!N || !M || !Y || !Y.length) return null;
+    var b = boiteYeux(Y), X0 = Math.floor(b[0] * N), Y0 = Math.floor(b[1] * M);
+    var W = Math.max(2, Math.ceil(b[2] * N) - X0), H = Math.max(2, Math.ceil(b[3] * M) - Y0);
+    cv.width = W;
+    cv.height = H;
+    /* le canevas exactement sur ses pixels (la boite arrondie au pixel de l'image) */
+    if (cv.style) {
+      cv.style.left = (X0 / N * 100) + '%'; cv.style.top = (Y0 / M * 100) + '%';
+      cv.style.width = (W / N * 100) + '%'; cv.style.height = (H / M * 100) + '%';
+    }
+    var col = [];
+    for (var c = 0; c < W; c++) {
+      var x = (X0 + c + 0.5) / N;
+      col[c] = null;
+      for (var k = 0; k < Y.length; k++) {
+        var o = Y[k], m = o.marge;
+        if (x < m[0][0] || x > m[m.length - 1][0]) continue;
+        var yp = interpolerLigne(o.pli, x) * M - Y0, ym = interpolerLigne(m, x) * M - Y0;
+        /* la frange de cils (`cils`, epaisseur en fraction de l'image : un nombre, ou une courbe
+           [[x, epaisseur], ...] quand les cils s'allongent vers le coin de l'oeil) descend d'un bloc ;
+           seule la peau s'etire */
+        var ep = typeof o.cils === 'number' ? o.cils : (o.cils && o.cils.length > 1 ? interpolerLigne(o.cils, x) : 0.006);
+        col[c] = { p: yp, c: Math.max(yp, ym - (ep || 0.006) * M), m: ym, b: interpolerLigne(o.bas, x) * M - Y0 };
+      }
+    }
+    /* la peau de la paupiere ADOUCIE : etiree jusqu'a huit fois a la fermeture, le grain de la peau
+       ferait des stries verticales ; la frange de cils, elle, reste nette (lue sur la photo) */
+    var doux = null, mg = 4;
+    try {
+      var oc = G.document && G.document.createElement ? G.document.createElement('canvas') : null;
+      var octx = oc && oc.getContext ? oc.getContext('2d') : null;
+      if (octx && 'filter' in octx) {
+        oc.width = W + 2 * mg; oc.height = H + 2 * mg;
+        octx.filter = 'blur(' + Math.max(1, N / 520).toFixed(2) + 'px)';
+        octx.drawImage(img, X0 - mg, Y0 - mg, W + 2 * mg, H + 2 * mg, 0, 0, W + 2 * mg, H + 2 * mg);
+        doux = oc;
+      }
+    } catch (e) { doux = null; }
+    return { X0: X0, Y0: Y0, W: W, H: H, col: col, doux: doux, mg: mg, ctx: cv.getContext('2d') };
+  }
+  function dessinerPaupieres(g, img, fermeture) {
+    var ctx = g.ctx, n = 0, f = Math.max(0, Math.min(1, +fermeture || 0));
+    ctx.clearRect(0, 0, g.W, g.H);
+    if (f < 0.01) return 0;
+    for (var c = 0; c < g.W; c++) {
+      var k = g.col[c];
+      if (!k || k.b - k.m < 0.3 || k.m - k.p < 0.5) continue;
+      /* la course : jusqu'au bas de l'oeil, un pixel au-dela une fois close (aucun blanc ne reste) */
+      var course = f * (k.b - k.m + 1);
+      if (k.c - k.p >= 0.5) {
+        if (g.doux) ctx.drawImage(g.doux, g.mg + c, g.mg + k.p, 1, k.c - k.p, c, k.p, 1, k.c - k.p + course);
+        else ctx.drawImage(img, g.X0 + c, g.Y0 + k.p, 1, k.c - k.p, c, k.p, 1, k.c - k.p + course);
+      }
+      ctx.drawImage(img, g.X0 + c, g.Y0 + k.c, 1, k.m - k.c, c, k.c + course, 1, k.m - k.c);
       n++;
     }
     return n;
@@ -2385,19 +2673,29 @@
     var reduit = false;
     try { reduit = !!(G.matchMedia && G.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { /* */ }
     var c = hote.__avCorps = { m: modeleCorps(hash('corps|' + (hote.getAttribute('data-skin') || ''))), dernier: 0,
-      cadre: null, cv: null, g: null, img: null, delta: 0, tourne: false, sortie: null, images: 0 };
+      cadre: null, cv: null, g: null, img: null, delta: 0, tourne: false, sortie: null, images: 0, pv: null, pg: null, pf: 0 };
     var cachee = function () { return !!(G.document && G.document.hidden); };
     var pas = function (t) {
       if (!hote.isConnected || cachee()) { c.tourne = false; return; }
       var racine = hote.shadowRoot || hote;
       if (!c.cadre || !c.cadre.isConnected) {
-        c.cadre = racine.querySelector('.av-portrait[data-pret] .av-portrait-in');
-        c.cv = c.g = c.img = null;
-        c.delta = 0;
+        /* un cadre par personnage (un duo : deux), chacun avec son propre modele -- son souffle et son
+           balancement a lui ; le premier garde le modele de l'avatar (`c.m`, `c.sortie`) */
+        var sel = '.av-portrait[data-pret] .av-portrait-in';
+        c.cadres = racine.querySelectorAll ? Array.prototype.slice.call(racine.querySelectorAll(sel))
+          : [racine.querySelector(sel)].filter(Boolean);
+        c.cadre = c.cadres[0] || null;
+        c.autres = c.cadres.slice(1).map(function (cd, k) {
+          return { cd: cd, m: modeleCorps(hash('corps|' + (hote.getAttribute('data-skin') || '') + '|' + (k + 1))),
+            cx: parseFloat(cd.getAttribute ? cd.getAttribute('data-cx') : '') };
+        });
+        c.cv = c.g = c.img = c.pv = c.pg = null;
+        c.delta = c.pf = 0;
         if (c.cadre) {
           c.cadre.parentNode.setAttribute('data-corps', '');
           c.img = c.cadre.querySelector('img');
           c.cv = c.cadre.querySelector('.av-sourcils');
+          c.pv = c.cadre.querySelector('.av-paupieres');
         }
       }
       if (!c.cadre) { c.tourne = false; G.setTimeout(c.lancer, 600); return; }
@@ -2412,12 +2710,23 @@
       if (reduit) s = attenuerCorps(s, 0.35);
       c.sortie = s;
       c.images++;
-      c.cadre.style.transform = 'matrix(' + matriceCorps(s, c.cadre.offsetWidth || 300).map(function (v) {
-        return Math.round(v * 1e5) / 1e5;
-      }).join(',') + ')';
+      var arrondi = function (v) { return Math.round(v * 1e5) / 1e5; };
+      var largeur = c.cadre.offsetWidth || 300;
+      var cx0 = parseFloat(c.cadre.getAttribute ? c.cadre.getAttribute('data-cx') : '');
+      c.cadre.style.transform = 'matrix(' + matriceCorps(s, largeur, cx0).map(arrondi).join(',') + ')';
+      for (var ia = 0; ia < (c.autres || []).length; ia++) {
+        var au = c.autres[ia], sa = au.m.pas(dt, etat, parseFloat(st.getPropertyValue('--bouche')) || 0, parseFloat(st.getPropertyValue('--micro')) || 0);
+        if (reduit) sa = attenuerCorps(sa, 0.35);
+        au.sortie = sa;
+        au.cd.style.transform = 'matrix(' + matriceCorps(sa, largeur, au.cx).map(arrondi).join(',') + ')';
+      }
       if (c.cv && c.img && c.img.naturalWidth) {
         if (!c.g) c.g = preparerSourcils(c.cv, c.img);
         if (c.g && Math.abs(s.sourcils - c.delta) > 0.00002) { dessinerSourcils(c.g, c.img, s.sourcils); c.delta = s.sourcils; }
+      }
+      if (c.pv && c.img && c.img.naturalWidth) {
+        if (!c.pg) c.pg = preparerPaupieres(c.pv, c.img);
+        if (c.pg && Math.abs(s.paupieres - c.pf) > 0.004) { dessinerPaupieres(c.pg, c.img, s.paupieres); c.pf = s.paupieres; }
       }
       G.requestAnimationFrame(pas);
     };
@@ -2467,7 +2776,7 @@
     var p = a.portrait && a.portrait.v && a.portrait.v !== '0' ? {
       u: '/local/avatars/' + id + '/' + (a.portrait.f || 'portrait.webp') + '?v=' + encodeURIComponent(a.portrait.v),
       ech: a.portrait.ech, dy: a.portrait.dy, lun: a.portrait.lun, bouche: a.portrait.bouche, sourcils: a.portrait.so,
-      teinte: a.teinte } : null;
+      yeux: a.portrait.ye, lueurs: a.portrait.lu, figures: a.portrait.fi, leds: a.portrait.le, teinte: a.teinte } : null;
     var cle = id + '|' + (a.v || '0') + '|' + (p ? a.portrait.v : '-') + '|' + VERSION;
     /* le corps d'un portrait respire en permanence (relance s'il s'etait arrete : carte cachee) */
     if (p) animerCorps(hote);
@@ -2491,6 +2800,7 @@
     /* le corps d'un portrait : respiration, posture, sourcils (`animerCorps(hote)` : carte) */
     animerCorps: animerCorps, modeleCorps: modeleCorps, matriceCorps: matriceCorps, souffleForme: souffleForme,
     attenuerCorps: attenuerCorps, preparerSourcils: preparerSourcils, dessinerSourcils: dessinerSourcils, corps: CORPS,
+    preparerPaupieres: preparerPaupieres, dessinerPaupieres: dessinerPaupieres, boiteYeux: boiteYeux, cligne: CLIGNE,
     parametresLevres: parametresLevres, ouvertureLevres: ouvertureLevres, paroleSynthetique: paroleSynthetique
   };
   try {
