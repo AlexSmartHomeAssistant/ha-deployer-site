@@ -36,7 +36,7 @@
 (function (G) {
   'use strict';
 
-  var VERSION = '2026.12.07';
+  var VERSION = '2026.12.07c';
   var ORDRE = ['jarvis', 'vision', 'skynet', 'hal_9000', 'c3po', 'baymax', 'glados', 'robocop',
     'agent_smith', 'samantha', 'cortana', 'walle', 'daft_punk', 'ava', 'tars', 'wopr', 'm3gan',
     'viki', 'muthur', 'sonny', 'tron'];
@@ -1367,7 +1367,7 @@
     dessin: function (k) {
       var R = k.R, u = k.u, i;
       var defs =
-        k.rg('fond', ' cx=".5" cy=".38" r=".75"', [[0, '#1a1208'], [.5, '#06040a'], [1, '#000']]) +
+        k.rg('fond', ' cx=".74" cy=".3" r=".8"', [[0, '#1a1208'], [.5, '#06040a'], [1, '#000']]) +
         k.lg('disque', '', [[0, JA, 0], [.18, '#ffdb8f', .7], [.5, '#fff4d6', 1], [.82, '#ffdb8f', .7], [1, JA, 0]]) +
         k.rg('lueurtrou', '', [[.4, '#000', 1], [.52, '#ffcf7a', .5], [.7, JA, .15], [1, JA, 0]]) +
         k.lg('acier', '', [[0, '#3a3f45'], [.25, '#7c858e'], [.5, '#4a5158'], [.78, '#2a2f34'], [1, '#5a626b']]) +
@@ -1384,9 +1384,12 @@
       var flux = function (d, o) {
         return ellipse(200, 132, 200, 30, { fill: 'none', stroke: '#fff4d6', 'stroke-width': 2, 'stroke-opacity': o, 'stroke-dasharray': '10 40', 'class': 'av-dash', style: '--d:' + d + 's;--o:-50' });
       };
-      var fond = rect(0, 0, 400, 400, { fill: u('fond') }) + etoiles(R, 70, 0, 0, 400, 400, '#fff6e0', 1) + gargantua +
-        g({ 'class': 'av-repos' }, flux(4, '.6')) +
-        g({ 'class': 'av-actif' }, flux(.9, '.9') + cercle(200, 132, 160, { fill: JA, 'fill-opacity': '.07' }));
+      /* le trou noir DECENTRE, en haut a droite, son disque incline (une scene moins symetrique ; le
+         monolithe en masque le bord gauche) */
+      var fond = rect(0, 0, 400, 400, { fill: u('fond') }) + etoiles(R, 70, 0, 0, 400, 400, '#fff6e0', 1) +
+        g({ transform: 'translate(96 -22) rotate(-17 200 132)' }, gargantua +
+          g({ 'class': 'av-repos' }, flux(4, '.6')) +
+          g({ 'class': 'av-actif' }, flux(.9, '.9') + cercle(200, 132, 160, { fill: JA, 'fill-opacity': '.07' })));
       /* le monolithe : quatre blocs articules */
       var blocs = '';
       for (i = 0; i < 4; i++) {
@@ -1853,6 +1856,9 @@
          ENTIER -- par cadre, le cou cache transparaitrait a travers le col */
       S.PR + '.av-portrait[data-tete-mobile] .av-portrait-in{animation:none!important}',
       S.PR + '.av-portrait[data-tete-mobile]{animation:avc-pcalcul-o .9s steps(1,end) infinite}',
+      /* des BRAS (cadres qui se recouvrent sur la jointure) : de meme, le scintillement sur le portrait entier */
+      S.PR + '.av-portrait[data-bras-mobiles] .av-portrait-in{animation:none!important}',
+      S.PR + '.av-portrait[data-bras-mobiles]{animation:avc-pcalcul-o .9s steps(1,end) infinite}',
       /* les OBJECTIFS (`portrait.objectifs`) : la vitre de chaque optique, la meme photo grossie dans son cercle
          (`animerCorps` pose le grossissement) ; sans halo : elle est opaque */
       '.av-objectif{position:absolute;inset:0;pointer-events:none}',
@@ -2135,6 +2141,19 @@
         dtete.tete + '">' + image + objectifs + sourcils + paupieres + reflets + lueurs + ledsSvg(zonesLed, '') + levres + '</div>' +
         '<div class="av-portrait-in" style="clip-path:' + dtete.corps + '">' + image + '</div></div>';
     }
+    /* des BRAS (`bras` : TARS) : les blocs exterieurs sont la meme photo, chacun dans son cadre DERRIERE le
+       corps (le corps deborde d'un demi-pixel sur leur jointure : au repos, la photo au pixel pres) ; quand
+       l'avatar parle, chaque bloc glisse et bascule autour de l'articulation (`matriceBras`). */
+    var dbras = figs.length < 2 ? decoupeBras(p.bras) : null;
+    if (dbras) {
+      var blocsHtml = dbras.blocs.map(function (b, k) {
+        return '<div class="av-portrait-in" data-bras="' + k + '" data-cote="' + b.cote + '" data-pivot="' + b.pivot + '" data-amp="' +
+          dbras.amp + '" style="clip-path:' + b.clip + '">' + image + '</div>';
+      }).join('');
+      return cadre.replace('<div class="av-portrait"', '<div class="av-portrait" data-bras-mobiles') + blocsHtml +
+        '<div class="av-portrait-in" style="clip-path:' + dbras.corps + '">' + image + objectifs + sourcils + paupieres + reflets +
+        lueurs + ledsSvg(zonesLed, '') + levres + '</div></div>';
+    }
     if (figs.length < 2) {
       return cadre + '<div class="av-portrait-in">' + image + objectifs + sourcils + paupieres + reflets + lueurs + ledsSvg(zonesLed, '') +
         levres + '</div></div>';
@@ -2153,6 +2172,33 @@
   }
   function f2(v) { return String(Math.round(v * 100) / 100); }
   function f4(v) { return String(Math.round(v * 10000) / 10000); }
+  /* Les decoupes des BRAS d'un portrait (`bras` du catalogue, fractions de l'image) : `blocs` [[x0, x1], ...]
+     (un a quatre blocs verticaux, sans recouvrement ; a gauche du milieu : un bras gauche, sinon droit),
+     `pivot` (hauteur de l'articulation, defaut 0,5), `glisse` (course verticale, fraction de la largeur du
+     cadre, defaut 0,025), `ecrase` (raccourci vu de face quand le bloc bascule, defaut 0,05), `ombre`
+     (assombrissement du bloc bascule, defaut 0,12), `angle` (degres dans le plan, defaut 0). Renvoie les
+     clip-path du corps et de chaque bloc, le pivot de chaque bloc (le bord interieur, a l'articulation) et
+     les amplitudes -- ou null. PURE. */
+  function decoupeBras(b) {
+    if (!b || !b.blocs || !b.blocs.length || b.blocs.length > 4) return null;
+    var nb = function (v, d, lo, hi) { v = +v; return isFinite(v) && v >= lo && v <= hi ? v : d; };
+    var blocs = b.blocs.filter(function (q) { return q && q.length === 2 && isFinite(+q[0]) && isFinite(+q[1]) && 0 <= +q[0] && +q[0] < +q[1] && +q[1] <= 1; })
+      .map(function (q) { return [+q[0], +q[1]]; }).sort(function (u, v) { return u[0] - v[0]; });
+    if (blocs.length !== b.blocs.length) return null;
+    for (var i = 1; i < blocs.length; i++) if (blocs[i][0] < blocs[i - 1][1] - 1e-9) return null;
+    var py = nb(b.pivot, 0.5, 0, 1), gauche = 0, droite = 1, D = 0.004;
+    var sortie = blocs.map(function (q) {
+      var cote = (q[0] + q[1]) / 2 < 0.5 ? -1 : 1;
+      if (cote < 0) gauche = Math.max(gauche, q[1]); else droite = Math.min(droite, q[0]);
+      return { cote: cote, pivot: f4(cote < 0 ? q[1] : q[0]) + ',' + f4(py),
+        clip: 'inset(0 ' + f2((1 - q[1]) * 100) + '% 0 ' + f2(q[0] * 100) + '%)' };
+    });
+    if (!(droite > gauche)) return null;
+    var amp = [nb(b.glisse, 0.025, 0, 0.1), nb(b.ecrase, 0.05, 0, 0.3), nb(b.ombre, 0.12, 0, 0.5), nb(b.angle, 0, 0, 10)];
+    return { blocs: sortie, amp: amp.map(f4).join(','),
+      corps: 'inset(0 ' + f2(Math.max(0, 1 - droite - D) * 100) + '% 0 ' + f2(Math.max(0, gauche - D) * 100) + '%)' };
+  }
+
   /* Les deux decoupes d'une TETE MOBILE (`tete` du catalogue, fractions de l'image) : `coupe` [[x, y], ...]
      de gauche a droite (prolongee jusqu'aux bords), `cou` [x0, x1] la largeur du cou sur la coupe,
      `langue` la profondeur du cadre de la tete sous la coupe (cachee par le col), `pivot` [x, y] (par
@@ -2513,6 +2559,11 @@
     var Ro = graine(((germe || 7) * 53 + 11) % 2147483647 || 11);
     r.objectif = { x: 0, v: 0 };
     m.obj = { t: 0, prochain: 4 + 8 * Ro(), cible: 0, tenue: 0 };
+    /* les BRAS tirent eux aussi leur propre hasard */
+    var Rb = graine(((germe || 7) * 71 + 13) % 2147483647 || 13);
+    r.bras0 = { x: 0, v: 0 };
+    r.bras1 = { x: 0, v: 0 };
+    m.bras = { cibles: [0, 0], attente: 0.3, depuis: 9, t: 0 };
     m.pas = function (dt, etat, bouche, micro) {
       dt = Math.max(0, Math.min(0.05, +dt || 0));
       if (!CORPS[etat]) etat = 'repos';
@@ -2592,6 +2643,32 @@
         tauO = 0.45;
       }
       ressort(r.objectif, cibleO, dt, tauO);
+      /* LES BRAS (`portrait.bras` : TARS) : quand il parle, ses blocs exterieurs gesticulent -- sur un accent
+         de la voix (au plus tot 0,35 s apres le precedent) ou apres 0,45 a 1,1 s, chaque bloc prend une
+         nouvelle position (-1..1), le plus souvent a l'oppose de l'autre, plus ample quand la voix est forte ;
+         a l'ecoute ils se levent a peine, en reflexion ils oscillent lentement en alternance, au repos ils
+         reviennent au corps. Des servomoteurs : rapides en parole, doux sinon. */
+      var mb = m.bras;
+      mb.attente -= dt;
+      mb.depuis += dt;
+      mb.t += dt;
+      if (etat === 'speaking') {
+        if ((accent > 0.35 && mb.depuis > 0.35) || mb.attente <= 0) {
+          var fort = 0.45 + 0.55 * Math.min(1, m.lent * 1.6), sens = Rb() < 0.5 ? -1 : 1;
+          mb.cibles[0] = sens * fort * (0.4 + 0.6 * Rb());
+          mb.cibles[1] = (Rb() < 0.75 ? -sens : sens) * fort * (0.4 + 0.6 * Rb());
+          if (Rb() < 0.12) mb.cibles[Rb() < 0.5 ? 0 : 1] = 0;
+          mb.attente = 0.45 + 0.65 * Rb();
+          mb.depuis = 0;
+        }
+      } else if (etat === 'listening') { mb.cibles[0] = mb.cibles[1] = 0.12; mb.attente = 0.2; }
+      else if (etat === 'processing') {
+        var al = 0.22 * Math.sin(2 * Math.PI * mb.t / 1.8);
+        mb.cibles[0] = al; mb.cibles[1] = -al; mb.attente = 0.2;
+      } else { mb.cibles[0] = mb.cibles[1] = 0; mb.attente = 0.2; }
+      var tauB = etat === 'speaking' ? 0.12 : 0.45;
+      ressort(r.bras0, mb.cibles[0], dt, tauB);
+      ressort(r.bras1, mb.cibles[1], dt, tauB);
       /* le clignement */
       var cl = m.cligne, ferme = 0;
       cl.prochain -= dt;
@@ -2624,7 +2701,8 @@
         sourcils: r.sourcils.x + r.flash.x,
         paupieres: ferme,
         tourne: Math.max(-1, Math.min(1, r.tourne.x)),
-        objectif: Math.max(0, Math.min(1, r.objectif.x))
+        objectif: Math.max(0, Math.min(1, r.objectif.x)),
+        bras: [Math.max(-1, Math.min(1, r.bras0.x)), Math.max(-1, Math.min(1, r.bras1.x))]
       };
     };
     return m;
@@ -2634,7 +2712,8 @@
   function attenuerCorps(s, k) {
     return { souffle: s.souffle * k, echelle: 1 + (s.echelle - 1) * k, rotation: s.rotation * k, decalage: s.decalage * k,
       penche: 1 + (s.penche - 1) * k, tete: s.tete * k, baisse: s.baisse * k, sourcils: s.sourcils * k,
-      paupieres: s.paupieres || 0, tourne: (s.tourne || 0) * k, objectif: (s.objectif || 0) * k };
+      paupieres: s.paupieres || 0, tourne: (s.tourne || 0) * k, objectif: (s.objectif || 0) * k,
+      bras: (s.bras || [0, 0]).map(function (v) { return v * k; }) };
   }
 
   /* La matrice CSS du cadre (repere : son coin haut-gauche, cote W px) : balancement autour d'un
@@ -2673,6 +2752,25 @@
     var L = [co * sx, sn * sx, -sn, co, 0, 0];
     L[4] = px + dx - (L[0] * px + L[2] * py);
     L[5] = py - (L[1] * px + L[3] * py);
+    return [M[0] * L[0] + M[2] * L[1], M[1] * L[0] + M[3] * L[1], M[0] * L[2] + M[2] * L[3], M[1] * L[2] + M[3] * L[3],
+      M[0] * L[4] + M[2] * L[5] + M[4], M[1] * L[4] + M[3] * L[5] + M[5]];
+  }
+
+  /* La matrice CSS du cadre d'un BRAS (bloc `k` de `bras`, cote -1 a gauche, +1 a droite) : celle du corps,
+     puis le bloc autour de son articulation (`pivot` [x, y], fractions) -- il glisse verticalement
+     (`glisse` x position), se raccourcit vu de face en basculant (`ecrase` x |position|) et tourne un peu
+     dans le plan (`angle`, le haut vers l'exterieur). `a` : [glisse, ecrase, ombre, angle]. PURE. */
+  function matriceBras(s, W, cx, k, cote, pivot, a) {
+    W = W || 300;
+    a = a || [];
+    var nb = function (v, d) { return v != null && isFinite(+v) ? +v : d; };
+    var M = matriceCorps(s, W, cx), b = Math.max(-1, Math.min(1, nb((s.bras || [])[k], 0)));
+    var px = nb(pivot && pivot[0], 0.5) * W, py = nb(pivot && pivot[1], 0.5) * W;
+    var sy = 1 - nb(a[1], 0.05) * Math.abs(b), dy = nb(a[0], 0.025) * W * b;
+    var ang = nb(a[3], 0) * b * (cote < 0 ? -1 : 1) * Math.PI / 180, co = Math.cos(ang), sn = Math.sin(ang);
+    var L = [co, sn, -sn * sy, co * sy, 0, 0];
+    L[4] = px - (L[0] * px + L[2] * py);
+    L[5] = py + dy - (L[1] * px + L[3] * py);
     return [M[0] * L[0] + M[2] * L[1], M[1] * L[0] + M[3] * L[1], M[0] * L[2] + M[2] * L[3], M[1] * L[2] + M[3] * L[3],
       M[0] * L[4] + M[2] * L[5] + M[4], M[1] * L[4] + M[3] * L[5] + M[5]];
   }
@@ -2844,8 +2942,16 @@
           : [racine.querySelector(sel)].filter(Boolean);
         /* une tete mobile : son cadre suit le corps, puis tourne autour du cou (`matriceTete`) */
         c.tete = null;
+        c.bras = [];
         c.cadres = tous.filter(function (cd) {
           if (cd && cd.hasAttribute && cd.hasAttribute('data-tete')) { c.tete = cd; return false; }
+          if (cd && cd.hasAttribute && cd.hasAttribute('data-bras')) {
+            var pb = String(cd.getAttribute('data-pivot') || '').split(',');
+            c.bras.push({ cd: cd, k: parseInt(cd.getAttribute('data-bras'), 10) % 2, cote: parseFloat(cd.getAttribute('data-cote')) || 1,
+              pivot: [parseFloat(pb[0]), parseFloat(pb[1])],
+              amp: String(cd.getAttribute('data-amp') || '').split(',').map(parseFloat), ombre: -1 });
+            return false;
+          }
           return true;
         });
         c.teteA = null;
@@ -2895,6 +3001,13 @@
       var cx0 = parseFloat(c.cadre.getAttribute ? c.cadre.getAttribute('data-cx') : '');
       c.cadre.style.transform = 'matrix(' + matriceCorps(s, largeur, cx0).map(arrondi).join(',') + ')';
       if (c.tete) c.tete.style.transform = 'matrix(' + matriceTete(s, largeur, cx0, c.teteA).map(arrondi).join(',') + ')';
+      for (var ib = 0; ib < c.bras.length; ib++) {
+        var br = c.bras[ib];
+        br.cd.style.transform = 'matrix(' + matriceBras(s, largeur, cx0, br.k, br.cote, br.pivot, br.amp).map(arrondi).join(',') + ')';
+        /* le bloc bascule : la lumiere de face le quitte un peu */
+        var ob2 = Math.round((1 - (isFinite(br.amp[2]) ? br.amp[2] : 0.12) * Math.abs((s.bras || [])[br.k] || 0)) * 1000) / 1000;
+        if (ob2 !== br.ombre) { br.cd.style.filter = ob2 >= 1 ? '' : 'brightness(' + ob2 + ')'; br.ombre = ob2; }
+      }
       if (c.obj.length && c.objZ) {
         var zo = Math.round((1 + (s.objectif || 0) * c.objZ) * 1e4) / 1e4;
         if (Math.abs(zo - c.objV) >= 0.0005) {
@@ -2965,9 +3078,9 @@
       u: '/local/avatars/' + id + '/' + (a.portrait.f || 'portrait.webp') + '?v=' + encodeURIComponent(a.portrait.v),
       ech: a.portrait.ech, dy: a.portrait.dy, lun: a.portrait.lun, bouche: a.portrait.bouche, sourcils: a.portrait.so,
       yeux: a.portrait.ye, lueurs: a.portrait.lu, figures: a.portrait.fi, leds: a.portrait.le, tete: a.portrait.te, objectifs: a.portrait.ob,
-      teinte: a.teinte } : null;
+      bras: a.portrait.br, teinte: a.teinte } : null;
     var cle = id + '|' + (a.v || '0') + '|' + (p ? a.portrait.v : '-') + '|' + VERSION + (p && p.tete ? '|' + JSON.stringify(p.tete) : '') +
-      (p && p.objectifs ? '|' + JSON.stringify(p.objectifs) : '');
+      (p && p.objectifs ? '|' + JSON.stringify(p.objectifs) : '') + (p && p.bras ? '|' + JSON.stringify(p.bras) : '');
     /* le corps d'un portrait respire en permanence (relance s'il s'etait arrete : carte cachee) */
     if (p) animerCorps(hote);
     if (zone.getAttribute('data-monte') === cle) return;
@@ -2989,7 +3102,7 @@
     animerLevres: animerLevres, preparerLevres: preparerLevres, dessinerLevres: dessinerLevres,
     /* le corps d'un portrait : respiration, posture, sourcils (`animerCorps(hote)` : carte) */
     animerCorps: animerCorps, modeleCorps: modeleCorps, matriceCorps: matriceCorps, souffleForme: souffleForme,
-    matriceTete: matriceTete, decoupeTete: decoupeTete,
+    matriceTete: matriceTete, decoupeTete: decoupeTete, matriceBras: matriceBras, decoupeBras: decoupeBras,
     attenuerCorps: attenuerCorps, preparerSourcils: preparerSourcils, dessinerSourcils: dessinerSourcils, corps: CORPS,
     preparerPaupieres: preparerPaupieres, dessinerPaupieres: dessinerPaupieres, boiteYeux: boiteYeux, cligne: CLIGNE,
     parametresLevres: parametresLevres, ouvertureLevres: ouvertureLevres, paroleSynthetique: paroleSynthetique
