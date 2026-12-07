@@ -36,7 +36,7 @@
 (function (G) {
   'use strict';
 
-  var VERSION = '2026.12.07c';
+  var VERSION = '2026.12.07d';
   var ORDRE = ['jarvis', 'vision', 'skynet', 'hal_9000', 'c3po', 'baymax', 'glados', 'robocop',
     'agent_smith', 'samantha', 'cortana', 'walle', 'daft_punk', 'ava', 'tars', 'wopr', 'm3gan',
     'viki', 'muthur', 'sonny', 'tron'];
@@ -1367,7 +1367,7 @@
     dessin: function (k) {
       var R = k.R, u = k.u, i;
       var defs =
-        k.rg('fond', ' cx=".74" cy=".3" r=".8"', [[0, '#1a1208'], [.5, '#06040a'], [1, '#000']]) +
+        k.rg('fond', ' cx=".75" cy=".44" r=".8"', [[0, '#1a1208'], [.5, '#06040a'], [1, '#000']]) +
         k.lg('disque', '', [[0, JA, 0], [.18, '#ffdb8f', .7], [.5, '#fff4d6', 1], [.82, '#ffdb8f', .7], [1, JA, 0]]) +
         k.rg('lueurtrou', '', [[.4, '#000', 1], [.52, '#ffcf7a', .5], [.7, JA, .15], [1, JA, 0]]) +
         k.lg('acier', '', [[0, '#3a3f45'], [.25, '#7c858e'], [.5, '#4a5158'], [.78, '#2a2f34'], [1, '#5a626b']]) +
@@ -1384,10 +1384,10 @@
       var flux = function (d, o) {
         return ellipse(200, 132, 200, 30, { fill: 'none', stroke: '#fff4d6', 'stroke-width': 2, 'stroke-opacity': o, 'stroke-dasharray': '10 40', 'class': 'av-dash', style: '--d:' + d + 's;--o:-50' });
       };
-      /* le trou noir DECENTRE, en haut a droite, son disque incline (une scene moins symetrique ; le
-         monolithe en masque le bord gauche) */
+      /* le trou noir DECENTRE, a droite sous le HUD (jamais derriere ses textes), son disque incline
+         (une scene moins symetrique ; le monolithe en masque le bord gauche) */
       var fond = rect(0, 0, 400, 400, { fill: u('fond') }) + etoiles(R, 70, 0, 0, 400, 400, '#fff6e0', 1) +
-        g({ transform: 'translate(96 -22) rotate(-17 200 132)' }, gargantua +
+        g({ transform: 'translate(100 56) rotate(-17 200 132)' }, gargantua +
           g({ 'class': 'av-repos' }, flux(4, '.6')) +
           g({ 'class': 'av-actif' }, flux(.9, '.9') + cercle(200, 132, 160, { fill: JA, 'fill-opacity': '.07' })));
       /* le monolithe : quatre blocs articules */
