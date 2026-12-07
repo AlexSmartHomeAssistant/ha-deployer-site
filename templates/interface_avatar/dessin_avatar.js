@@ -36,7 +36,7 @@
 (function (G) {
   'use strict';
 
-  var VERSION = '2026.12.02';
+  var VERSION = '2026.12.07';
   var ORDRE = ['jarvis', 'vision', 'skynet', 'hal_9000', 'c3po', 'baymax', 'glados', 'robocop',
     'agent_smith', 'samantha', 'cortana', 'walle', 'daft_punk', 'ava', 'tars', 'wopr', 'm3gan',
     'viki', 'muthur', 'sonny', 'tron'];
@@ -1849,6 +1849,14 @@
       '.av-portrait[data-corps] .av-portrait-in{animation:none!important;transform-origin:0 0!important}',
       S.PR + '.av-portrait[data-corps] .av-portrait-in{animation:avc-pcalcul-o .9s steps(1,end) infinite!important}',
       '@keyframes avc-pcalcul-o{0%,100%{opacity:1}22%{opacity:.7}24%{opacity:1}61%{opacity:.82}63%{opacity:1}}',
+      /* une TETE MOBILE (deux cadres qui se recouvrent sous le col) : le scintillement porte sur le portrait
+         ENTIER -- par cadre, le cou cache transparaitrait a travers le col */
+      S.PR + '.av-portrait[data-tete-mobile] .av-portrait-in{animation:none!important}',
+      S.PR + '.av-portrait[data-tete-mobile]{animation:avc-pcalcul-o .9s steps(1,end) infinite}',
+      /* les OBJECTIFS (`portrait.objectifs`) : la vitre de chaque optique, la meme photo grossie dans son cercle
+         (`animerCorps` pose le grossissement) ; sans halo : elle est opaque */
+      '.av-objectif{position:absolute;inset:0;pointer-events:none}',
+      '.av-portrait .av-objectif img{filter:none}',
       '.av-sourcils,.av-paupieres{position:absolute;pointer-events:none;opacity:0}',
       '.av-portrait[data-pret] .av-sourcils,.av-portrait[data-pret] .av-paupieres{opacity:1}',
       /* les lueurs d'un portrait (Ava : la maille du crane) : de la lumiere AJOUTEE a la photo */
@@ -2100,14 +2108,36 @@
     var image = '<img alt="" decoding="async" draggable="false" src="' + p.u + '"' +
       ' onload="this.parentNode.parentNode.setAttribute(\'data-pret\', \'\')"' +
       ' onerror="this.parentNode.parentNode.setAttribute(\'data-ko\', \'\')">';
+    /* les OBJECTIFS (`objectifs`) : la vitre de chaque optique (cercle releve sur la photo : son
+       centre et le bord interieur de l'anneau de metal) est la meme photo, grossie DANS son cercle autour
+       de son centre -- l'objectif zoome, l'anneau reste net. Au repos (x 1), la photo au pixel pres. */
+    var objectifs = '', ob = p.objectifs || {}, zm = Math.max(0, Math.min(0.5, +ob.zoom || 0));
+    (ob.cercles || []).forEach(function (o) {
+      if (!o || o.length < 3 || !(+o[2] > 0) || !zm) return;
+      var oc = f2(o[0] * 100) + '% ' + f2(o[1] * 100) + '%';
+      objectifs += '<div class="av-objectif" data-zoom="' + f1(zm) + '" style="clip-path:circle(' + f2(o[2] * 100) + '% at ' + oc + ')">' +
+        '<img alt="" decoding="async" draggable="false" src="' + p.u + '" style="transform-origin:' + oc + '"></div>';
+    });
     var cadre = '<div class="av-portrait" style="--pdy:' + f((p.dy || 0) * 100) + '%;--pech:' + f1(p.ech || 1) + '">';
     /* un DUO (`figures` : [[x0, x1], ...], en fractions de la largeur) : chaque personnage est la meme
        photo decoupee a sa bande, dans son propre cadre -- le corps les anime chacun a son rythme.
        Les canevas (bouche, sourcils, paupieres) restent au premier : un duo n'en porte pas. */
     var figs = (p.figures || []).filter(function (q) { return q && q.length === 2 && q[1] > q[0]; });
+    /* une TETE MOBILE (`tete` : C-3PO) : la meme photo en deux cadres -- la tete et son cou au-dessus de
+       la COUPE relevee sur la photo (le haut de l'anneau du col), le corps en dessous. Le cadre de la tete
+       est DERRIERE : sous la coupe, sa « langue » (le bas du cou, sur la largeur `cou`) reste cachee par
+       le col du corps ; au repos, les deux cadres refont la photo au pixel pres, en mouvement le cou
+       tourne DANS le col. Les yeux, leurs lueurs et les canevas du visage suivent la tete. */
+    var dtete = figs.length < 2 ? decoupeTete(p.tete) : null;
+    if (dtete) {
+      return cadre.replace('<div class="av-portrait"', '<div class="av-portrait" data-tete-mobile') +
+        '<div class="av-portrait-in" data-tete="' + dtete.pivot + '" data-amp="' + dtete.amp + '" style="clip-path:' +
+        dtete.tete + '">' + image + objectifs + sourcils + paupieres + reflets + lueurs + ledsSvg(zonesLed, '') + levres + '</div>' +
+        '<div class="av-portrait-in" style="clip-path:' + dtete.corps + '">' + image + '</div></div>';
+    }
     if (figs.length < 2) {
-      return cadre + '<div class="av-portrait-in">' + image + sourcils + paupieres + reflets + lueurs + ledsSvg(zonesLed, '') + levres +
-        '</div></div>';
+      return cadre + '<div class="av-portrait-in">' + image + objectifs + sourcils + paupieres + reflets + lueurs + ledsSvg(zonesLed, '') +
+        levres + '</div></div>';
     }
     var interieur = '';
     figs.forEach(function (q, k) {
@@ -2122,6 +2152,51 @@
     return cadre + interieur + '</div>';
   }
   function f2(v) { return String(Math.round(v * 100) / 100); }
+  function f4(v) { return String(Math.round(v * 10000) / 10000); }
+  /* Les deux decoupes d'une TETE MOBILE (`tete` du catalogue, fractions de l'image) : `coupe` [[x, y], ...]
+     de gauche a droite (prolongee jusqu'aux bords), `cou` [x0, x1] la largeur du cou sur la coupe,
+     `langue` la profondeur du cadre de la tete sous la coupe (cachee par le col), `pivot` [x, y] (par
+     defaut le milieu du cou sur la coupe), `angle` (degres), `decalage` et `ecrase` (fractions), `ecoute`
+     (0..1, facultatif : la tete penchee a l'ecoute). Renvoie les clip-path CSS des deux cadres (polygones
+     en %), le pivot et les amplitudes -- ou null. PURE. */
+  function decoupeTete(t) {
+    if (!t || !t.coupe || !t.cou || t.cou.length !== 2) return null;
+    var c = t.coupe.map(function (q) { return [+q[0], +q[1]]; })
+      .filter(function (q) { return isFinite(q[0]) && isFinite(q[1]); })
+      .sort(function (a, b) { return a[0] - b[0]; });
+    var x0 = Math.max(0, Math.min(+t.cou[0], +t.cou[1])), x1 = Math.min(1, Math.max(+t.cou[0], +t.cou[1]));
+    if (c.length < 2 || !(x1 > x0)) return null;
+    if (c[0][0] > 0) c.unshift([0, c[0][1]]);
+    if (c[c.length - 1][0] < 1) c.push([1, c[c.length - 1][1]]);
+    var y = function (x) {
+      for (var i = 1; i < c.length; i++) {
+        if (x <= c[i][0]) {
+          var a = c[i - 1], b = c[i], u = b[0] > a[0] ? (x - a[0]) / (b[0] - a[0]) : 0;
+          return a[1] + u * (b[1] - a[1]);
+        }
+      }
+      return c[c.length - 1][1];
+    };
+    var fond = Math.max(y(x0), y(x1));
+    c.forEach(function (q) { if (q[0] > x0 && q[0] < x1) fond = Math.max(fond, q[1]); });
+    fond += Math.max(0, isFinite(+t.langue) && t.langue != null ? +t.langue : 0.02);
+    var pc = function (q) { return f2(q[0] * 100) + '% ' + f2(q[1] * 100) + '%'; };
+    var tete = [[0, 0], [1, 0]], i;
+    for (i = c.length - 1; i >= 0; i--) if (c[i][0] > x1) tete.push(c[i]);
+    tete.push([x1, y(x1)], [x1, fond], [x0, fond], [x0, y(x0)]);
+    for (i = c.length - 1; i >= 0; i--) if (c[i][0] < x0) tete.push(c[i]);
+    var pv = t.pivot && t.pivot.length === 2 && isFinite(+t.pivot[0]) && isFinite(+t.pivot[1])
+      ? [+t.pivot[0], +t.pivot[1]] : [(x0 + x1) / 2, y((x0 + x1) / 2)];
+    var nb = function (v, d) { return v != null && isFinite(+v) ? +v : d; };
+    /* `ecoute` (0..1) : a l'ecoute, la tete se penche d'un cote et y reste (une fraction de `angle`) */
+    var ec = Math.max(0, Math.min(1, nb(t.ecoute, 0)));
+    return {
+      tete: 'polygon(' + tete.map(pc).join(',') + ')',
+      corps: 'polygon(' + c.concat([[1, 1], [0, 1]]).map(pc).join(',') + ')',
+      pivot: f4(pv[0]) + ',' + f4(pv[1]),
+      amp: f1(nb(t.angle, 4)) + ',' + f1(nb(t.decalage, 0.01)) + ',' + f1(nb(t.ecrase, 0.03)) + (ec > 0 ? ',' + f1(ec) : '')
+    };
+  }
   /* La boite (fractions de l'image) qui contient les yeux et leurs paupieres. PURE. */
   function boiteYeux(ye) {
     var x0 = 1, x1 = 0, y0 = 1, y1 = 0;
@@ -2428,6 +2503,16 @@
     var m = { phi: R(), periode: CORPS.repos.periode, osc: [R(), R(), R(), R()], r: r,
       vite: 0, lent: 0, microV: 0, microL: 0, ajuste: 0, prochain: 3 + R() * 6,
       cligne: { t: -1, prochain: 1.2 + R() * 3, double: false } };
+    /* la tete mobile tire son propre hasard : le reste du corps garde exactement le sien */
+    var Rt = graine(((germe || 7) * 31 + 5) % 2147483647 || 5);
+    r.tourne = { x: 0, v: 0 };
+    m.tete = { cible: 0, attente: 0.4, depuis: 9, cote: 0 };
+    /* `m.ecoute` (0..1) : la tete penchee a l'ecoute -- pose par `animerCorps` depuis le catalogue */
+    m.ecoute = 0;
+    /* les OBJECTIFS tirent eux aussi leur propre hasard */
+    var Ro = graine(((germe || 7) * 53 + 11) % 2147483647 || 11);
+    r.objectif = { x: 0, v: 0 };
+    m.obj = { t: 0, prochain: 4 + 8 * Ro(), cible: 0, tenue: 0 };
     m.pas = function (dt, etat, bouche, micro) {
       dt = Math.max(0, Math.min(0.05, +dt || 0));
       if (!CORPS[etat]) etat = 'repos';
@@ -2455,6 +2540,58 @@
       ressort(r.sourcils, c.sourcils, dt, 0.5);
       ressort(r.hoche, accent * 0.6 + acquiesce * 0.3, dt, 0.18);
       ressort(r.flash, accent > 0.35 ? 0.003 : 0, dt, 0.25);
+      /* LA TETE MOBILE (C-3PO, « comme dans le film ») : quand il parle, des mouvements de servomoteur
+         d'un cote a l'autre -- sur un accent fort de la voix (au plus tot 0,9 s apres le precedent) ou apres
+         une tenue de 1,1 a 2,4 s, une nouvelle position : du cote oppose le plus souvent (amplitude 0,45 a 1),
+         parfois du meme cote, parfois de face. Tout autre etat la ramene de face, plus lentement. */
+      var tt = m.tete;
+      tt.attente -= dt;
+      tt.depuis += dt;
+      if (etat === 'speaking') {
+        if ((accent > 0.45 && tt.depuis > 0.9) || tt.attente <= 0) {
+          var de = Rt();
+          if (de < 0.15 && tt.cible !== 0) tt.cible = 0;
+          else {
+            var cote = tt.cible === 0 ? (Rt() < 0.5 ? -1 : 1) : (de < 0.85 ? (tt.cible > 0 ? -1 : 1) : (tt.cible > 0 ? 1 : -1));
+            tt.cible = cote * (0.45 + 0.55 * Rt());
+          }
+          tt.attente = 1.1 + 1.3 * Rt();
+          tt.depuis = 0;
+        }
+        tt.cote = 0;
+      } else if (etat === 'listening' && m.ecoute > 0) {
+        /* A L'ECOUTE (`tete.ecoute`) : la tete se penche d'un cote, tiree au sort, et y reste */
+        if (!tt.cote) tt.cote = Rt() < 0.5 ? -1 : 1;
+        tt.cible = tt.cote * m.ecoute;
+        tt.attente = 0.15 + 0.3 * Rt();
+      } else {
+        tt.cible = 0;
+        tt.cote = 0;
+        tt.attente = 0.15 + 0.3 * Rt();
+      }
+      ressort(r.tourne, tt.cible, dt, etat === 'speaking' ? 0.26 : (etat === 'listening' && m.ecoute > 0 ? 0.5 : 0.7));
+      /* LES OBJECTIFS (`portrait.objectifs`) : 0 = au repos, 1 = grossis au maximum. Ils s'ouvrent a l'ecoute (et suivent
+         un peu la voix entendue), cherchent leur mise au point en reflexion (un va-et-vient irregulier),
+         fremissent avec la voix en parole ; au repos, une rare mise au point (toutes les 6 a 14 s, un
+         leger zoom tenu 0,8 a 1,8 s). */
+      var ob = m.obj, cibleO, tauO;
+      ob.t += dt;
+      /* hors du repos, une mise au point en cours est abandonnee (sinon, de retour au repos, l'objectif
+         resterait grossi jusqu'a la suivante) */
+      if (etat !== 'repos') { ob.tenue = 0; ob.cible = 0; }
+      if (etat === 'listening') { cibleO = 0.8 + 0.2 * m.microV; tauO = 0.3; }
+      else if (etat === 'processing') {
+        cibleO = 0.4 + 0.22 * Math.sin(2 * Math.PI * ob.t / 1.1) + 0.12 * Math.sin(2 * Math.PI * ob.t / 0.37);
+        tauO = 0.12;
+      } else if (etat === 'speaking') { cibleO = 0.15 + 0.7 * m.vite; tauO = 0.06; }
+      else {
+        ob.prochain -= dt;
+        if (ob.tenue > 0) { ob.tenue -= dt; if (ob.tenue <= 0) ob.cible = 0; }
+        else if (ob.prochain <= 0) { ob.cible = 0.2 + 0.25 * Ro(); ob.tenue = 0.8 + Ro(); ob.prochain = 6 + 8 * Ro(); }
+        cibleO = ob.cible;
+        tauO = 0.45;
+      }
+      ressort(r.objectif, cibleO, dt, tauO);
       /* le clignement */
       var cl = m.cligne, ferme = 0;
       cl.prochain -= dt;
@@ -2485,7 +2622,9 @@
         tete: r.incline.x,
         baisse: r.baisse.x + r.hoche.x * 1.3,
         sourcils: r.sourcils.x + r.flash.x,
-        paupieres: ferme
+        paupieres: ferme,
+        tourne: Math.max(-1, Math.min(1, r.tourne.x)),
+        objectif: Math.max(0, Math.min(1, r.objectif.x))
       };
     };
     return m;
@@ -2495,7 +2634,7 @@
   function attenuerCorps(s, k) {
     return { souffle: s.souffle * k, echelle: 1 + (s.echelle - 1) * k, rotation: s.rotation * k, decalage: s.decalage * k,
       penche: 1 + (s.penche - 1) * k, tete: s.tete * k, baisse: s.baisse * k, sourcils: s.sourcils * k,
-      paupieres: s.paupieres || 0 };
+      paupieres: s.paupieres || 0, tourne: (s.tourne || 0) * k, objectif: (s.objectif || 0) * k };
   }
 
   /* La matrice CSS du cadre (repere : son coin haut-gauche, cote W px) : balancement autour d'un
@@ -2518,6 +2657,24 @@
     autour(X, 0.78 * W, [s.penche || 1, 0, 0, s.penche || 1, 0, 0]);
     fois([1, 0, 0, 1, 0, (s.baisse || 0) * k]);
     return M;
+  }
+
+  /* La matrice CSS du cadre de la TETE MOBILE : celle du corps, puis la tete autour de son pivot (le bas
+     du cou) -- decalee de cote, inclinee (le haut suit le decalage) et un peu etroite, comme une tete qui
+     se tourne. `a` : { pivot [x, y] (fractions), angle (degres), decalage (fraction de W), ecrase }. PURE. */
+  function matriceTete(s, W, cx, a) {
+    W = W || 300;
+    a = a || {};
+    var nb = function (v, d) { return v != null && isFinite(+v) ? +v : d; };
+    var M = matriceCorps(s, W, cx), t = Math.max(-1, Math.min(1, nb(s.tourne, 0)));
+    var px = nb(a.pivot && a.pivot[0], 0.5) * W, py = nb(a.pivot && a.pivot[1], 0.5) * W;
+    var ang = nb(a.angle, 4) * t * Math.PI / 180, co = Math.cos(ang), sn = Math.sin(ang);
+    var sx = 1 - nb(a.ecrase, 0.03) * Math.abs(t), dx = nb(a.decalage, 0.01) * W * t;
+    var L = [co * sx, sn * sx, -sn, co, 0, 0];
+    L[4] = px + dx - (L[0] * px + L[2] * py);
+    L[5] = py - (L[1] * px + L[3] * py);
+    return [M[0] * L[0] + M[2] * L[1], M[1] * L[0] + M[3] * L[1], M[0] * L[2] + M[2] * L[3], M[1] * L[2] + M[3] * L[3],
+      M[0] * L[4] + M[2] * L[5] + M[4], M[1] * L[4] + M[3] * L[5] + M[5]];
   }
 
   /* LES SOURCILS d'un portrait (`portrait.sourcils` : `haut` du front, `ligne` des sourcils, `bas`
@@ -2673,7 +2830,8 @@
     var reduit = false;
     try { reduit = !!(G.matchMedia && G.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { /* */ }
     var c = hote.__avCorps = { m: modeleCorps(hash('corps|' + (hote.getAttribute('data-skin') || ''))), dernier: 0,
-      cadre: null, cv: null, g: null, img: null, delta: 0, tourne: false, sortie: null, images: 0, pv: null, pg: null, pf: 0 };
+      cadre: null, cv: null, g: null, img: null, delta: 0, tourne: false, sortie: null, images: 0, pv: null, pg: null, pf: 0,
+      obj: [], objZ: 0, objV: -1 };
     var cachee = function () { return !!(G.document && G.document.hidden); };
     var pas = function (t) {
       if (!hote.isConnected || cachee()) { c.tourne = false; return; }
@@ -2682,8 +2840,22 @@
         /* un cadre par personnage (un duo : deux), chacun avec son propre modele -- son souffle et son
            balancement a lui ; le premier garde le modele de l'avatar (`c.m`, `c.sortie`) */
         var sel = '.av-portrait[data-pret] .av-portrait-in';
-        c.cadres = racine.querySelectorAll ? Array.prototype.slice.call(racine.querySelectorAll(sel))
+        var tous = racine.querySelectorAll ? Array.prototype.slice.call(racine.querySelectorAll(sel))
           : [racine.querySelector(sel)].filter(Boolean);
+        /* une tete mobile : son cadre suit le corps, puis tourne autour du cou (`matriceTete`) */
+        c.tete = null;
+        c.cadres = tous.filter(function (cd) {
+          if (cd && cd.hasAttribute && cd.hasAttribute('data-tete')) { c.tete = cd; return false; }
+          return true;
+        });
+        c.teteA = null;
+        if (c.tete) {
+          var pvt = String(c.tete.getAttribute('data-tete') || '').split(','), amt = String(c.tete.getAttribute('data-amp') || '').split(',');
+          c.teteA = { pivot: [parseFloat(pvt[0]), parseFloat(pvt[1])], angle: parseFloat(amt[0]), decalage: parseFloat(amt[1]),
+            ecrase: parseFloat(amt[2]), ecoute: Math.max(0, Math.min(1, parseFloat(amt[3]) || 0)) };
+        }
+        /* la tete penchee a l'ecoute : propre a l'avatar affiche (un autre avatar, une autre tete) */
+        c.m.ecoute = c.teteA ? c.teteA.ecoute : 0;
         c.cadre = c.cadres[0] || null;
         c.autres = c.cadres.slice(1).map(function (cd, k) {
           return { cd: cd, m: modeleCorps(hash('corps|' + (hote.getAttribute('data-skin') || '') + '|' + (k + 1))),
@@ -2691,11 +2863,19 @@
         });
         c.cv = c.g = c.img = c.pv = c.pg = null;
         c.delta = c.pf = 0;
+        c.obj = [];
+        c.objZ = 0;
+        c.objV = -1;
         if (c.cadre) {
           c.cadre.parentNode.setAttribute('data-corps', '');
-          c.img = c.cadre.querySelector('img');
-          c.cv = c.cadre.querySelector('.av-sourcils');
-          c.pv = c.cadre.querySelector('.av-paupieres');
+          var visage = c.tete || c.cadre;
+          c.img = visage.querySelector('img');
+          c.cv = visage.querySelector('.av-sourcils');
+          c.pv = visage.querySelector('.av-paupieres');
+          /* les objectifs : leurs images, grossies a chaque image selon `objectif` */
+          var vitres = visage.querySelectorAll ? Array.prototype.slice.call(visage.querySelectorAll('.av-objectif')) : [];
+          c.obj = vitres.map(function (v) { return v.querySelector('img'); }).filter(Boolean);
+          c.objZ = vitres.length ? Math.max(0, Math.min(0.5, parseFloat(vitres[0].getAttribute('data-zoom')) || 0)) : 0;
         }
       }
       if (!c.cadre) { c.tourne = false; G.setTimeout(c.lancer, 600); return; }
@@ -2714,6 +2894,14 @@
       var largeur = c.cadre.offsetWidth || 300;
       var cx0 = parseFloat(c.cadre.getAttribute ? c.cadre.getAttribute('data-cx') : '');
       c.cadre.style.transform = 'matrix(' + matriceCorps(s, largeur, cx0).map(arrondi).join(',') + ')';
+      if (c.tete) c.tete.style.transform = 'matrix(' + matriceTete(s, largeur, cx0, c.teteA).map(arrondi).join(',') + ')';
+      if (c.obj.length && c.objZ) {
+        var zo = Math.round((1 + (s.objectif || 0) * c.objZ) * 1e4) / 1e4;
+        if (Math.abs(zo - c.objV) >= 0.0005) {
+          for (var io = 0; io < c.obj.length; io++) c.obj[io].style.transform = zo === 1 ? '' : 'scale(' + zo + ')';
+          c.objV = zo;
+        }
+      }
       for (var ia = 0; ia < (c.autres || []).length; ia++) {
         var au = c.autres[ia], sa = au.m.pas(dt, etat, parseFloat(st.getPropertyValue('--bouche')) || 0, parseFloat(st.getPropertyValue('--micro')) || 0);
         if (reduit) sa = attenuerCorps(sa, 0.35);
@@ -2776,8 +2964,10 @@
     var p = a.portrait && a.portrait.v && a.portrait.v !== '0' ? {
       u: '/local/avatars/' + id + '/' + (a.portrait.f || 'portrait.webp') + '?v=' + encodeURIComponent(a.portrait.v),
       ech: a.portrait.ech, dy: a.portrait.dy, lun: a.portrait.lun, bouche: a.portrait.bouche, sourcils: a.portrait.so,
-      yeux: a.portrait.ye, lueurs: a.portrait.lu, figures: a.portrait.fi, leds: a.portrait.le, teinte: a.teinte } : null;
-    var cle = id + '|' + (a.v || '0') + '|' + (p ? a.portrait.v : '-') + '|' + VERSION;
+      yeux: a.portrait.ye, lueurs: a.portrait.lu, figures: a.portrait.fi, leds: a.portrait.le, tete: a.portrait.te, objectifs: a.portrait.ob,
+      teinte: a.teinte } : null;
+    var cle = id + '|' + (a.v || '0') + '|' + (p ? a.portrait.v : '-') + '|' + VERSION + (p && p.tete ? '|' + JSON.stringify(p.tete) : '') +
+      (p && p.objectifs ? '|' + JSON.stringify(p.objectifs) : '');
     /* le corps d'un portrait respire en permanence (relance s'il s'etait arrete : carte cachee) */
     if (p) animerCorps(hote);
     if (zone.getAttribute('data-monte') === cle) return;
@@ -2799,6 +2989,7 @@
     animerLevres: animerLevres, preparerLevres: preparerLevres, dessinerLevres: dessinerLevres,
     /* le corps d'un portrait : respiration, posture, sourcils (`animerCorps(hote)` : carte) */
     animerCorps: animerCorps, modeleCorps: modeleCorps, matriceCorps: matriceCorps, souffleForme: souffleForme,
+    matriceTete: matriceTete, decoupeTete: decoupeTete,
     attenuerCorps: attenuerCorps, preparerSourcils: preparerSourcils, dessinerSourcils: dessinerSourcils, corps: CORPS,
     preparerPaupieres: preparerPaupieres, dessinerPaupieres: dessinerPaupieres, boiteYeux: boiteYeux, cligne: CLIGNE,
     parametresLevres: parametresLevres, ouvertureLevres: ouvertureLevres, paroleSynthetique: paroleSynthetique
