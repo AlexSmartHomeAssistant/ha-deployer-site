@@ -36,7 +36,7 @@
 (function (G) {
   'use strict';
 
-  var VERSION = '2026.12.07d';
+  var VERSION = '2026.12.07e';
   var ORDRE = ['jarvis', 'vision', 'skynet', 'hal_9000', 'c3po', 'baymax', 'glados', 'robocop',
     'agent_smith', 'samantha', 'cortana', 'walle', 'daft_punk', 'ava', 'tars', 'wopr', 'm3gan',
     'viki', 'muthur', 'sonny', 'tron'];
@@ -1084,13 +1084,14 @@
       });
       var trame = '';
       for (i = 0; i <= 10; i++) trame += ligne(i * 40, 0, i * 40, 400, { stroke: VE, 'stroke-opacity': '.06' }) + ligne(0, i * 40, 400, i * 40, { stroke: VE, 'stroke-opacity': '.06' });
-      /* baies informatiques : grilles de voyants de part et d'autre */
+      /* baies informatiques : grilles de voyants de part et d'autre, SOUS le HUD (ses textes, en haut a
+         gauche et a droite, restent lisibles : aucun voyant au-dessus de y = 120) */
       var baies = '';
-      for (j = 0; j < 14; j++) {
+      for (j = 4; j < 14; j++) {
         baies += voyants(R, 10, 30 + j * 24, 6, 14, 8, 5, [RO, JA, VE, BL]) + voyants(R, 316, 30 + j * 24, 6, 14, 8, 5, [RO, JA, VE, BL]);
       }
       var baiesRapides = '';
-      for (j = 0; j < 14; j++) baiesRapides += voyants(R, 10, 30 + j * 24, 6, 14, 8, 5, [RO, JA], true) + voyants(R, 316, 30 + j * 24, 6, 14, 8, 5, [RO, JA], true);
+      for (j = 4; j < 14; j++) baiesRapides += voyants(R, 10, 30 + j * 24, 6, 14, 8, 5, [RO, JA], true) + voyants(R, 316, 30 + j * 24, 6, 14, 8, 5, [RO, JA], true);
       var fond = rect(0, 0, 400, 400, { fill: u('fond') }) + trame + osc +
         g({ 'class': 'av-repos', 'fill-opacity': '.8' }, baies) +
         g({ 'class': 'av-actif' }, baiesRapides + rect(0, 0, 400, 400, { fill: RO, 'fill-opacity': '.05' }));
