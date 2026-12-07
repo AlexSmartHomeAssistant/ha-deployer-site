@@ -36,7 +36,7 @@
 (function (G) {
   'use strict';
 
-  var VERSION = '2026.12.07i';
+  var VERSION = '2026.12.07j';
   var ORDRE = ['jarvis', 'vision', 'skynet', 'hal_9000', 'c3po', 'baymax', 'glados', 'robocop',
     'agent_smith', 'samantha', 'cortana', 'walle', 'daft_punk', 'ava', 'tars', 'wopr', 'm3gan',
     'viki', 'muthur', 'sonny', 'tron'];
@@ -2824,12 +2824,21 @@
     if (typeof v === 'number') return v;
     return v && v.length > 1 ? interpolerLigne(v, x) : NaN;
   }
-  /* la zone est valable (ligne sous le haut, bas sous la ligne) : rend le plus bas de `bas`, sinon 0 */
+  /* la zone est valable (ligne sous le haut, bas sous la ligne) : rend le plus bas de `bas`, sinon 0.
+     Jugee COLONNE PAR COLONNE (aux points releves et sur 64 colonnes) : sur une tete penchee (M3GAN),
+     le bas d'un sourcil est plus haut que le haut de l'autre -- chacun reste sous sa propre ligne. */
   function zoneSourcils(so) {
     if (!so || !(so.droite > so.gauche) || typeof so.haut !== 'number') return 0;
-    var ys = function (v) { return typeof v === 'number' ? [v] : (v && v.length > 1 ? v.map(function (q) { return q[1]; }) : [NaN]); };
-    var li = ys(so.ligne), ba = ys(so.bas), bas = Math.max.apply(null, ba);
-    if (!(Math.min.apply(null, li) > so.haut) || !(Math.min.apply(null, ba) > Math.max.apply(null, li))) return 0;
+    var xs = [], k, bas = -Infinity;
+    for (k = 0; k <= 64; k++) xs.push(so.gauche + (so.droite - so.gauche) * k / 64);
+    [so.ligne, so.bas].forEach(function (v) {
+      if (v && typeof v !== 'number' && v.length) v.forEach(function (q) { if (q && q[0] > so.gauche && q[0] < so.droite) xs.push(q[0]); });
+    });
+    for (k = 0; k < xs.length; k++) {
+      var li = coteSourcils(so.ligne, xs[k]), ba = coteSourcils(so.bas, xs[k]);
+      if (!(li > so.haut) || !(ba > li)) return 0;
+      bas = Math.max(bas, ba);
+    }
     return bas;
   }
   function preparerSourcils(cv, img) {
