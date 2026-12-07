@@ -1466,9 +1466,12 @@
           { fill: 'none', stroke: JA, 'stroke-opacity': '.3' });
       }
       arc += chemin('M0 -96L83 48L-83 48Z', { fill: 'none', stroke: JA, 'stroke-opacity': '.22' });
+      /* centre du reacteur : celui de la sphere du portrait (0,47 de l'image a l'echelle 0,86, dy -0,01 : 214 px),
+         celui de l'hologramme dessine sinon */
+      var CA = k.portrait ? 214 : 180;
       var fond = rect(0, 0, 400, 400, { fill: u('fond') }) + grille +
-        g({ transform: 'translate(200 180)' }, tourne(0, 0, 60, arc)) + poussieres(R, 26, JA, 1.2) +
-        g({ 'class': 'av-actif' }, g({ transform: 'translate(200 180)' }, tourne(0, 0, 8, arc, true)) + rect(0, 0, 400, 400, { fill: JA, 'fill-opacity': '.05' }));
+        g({ transform: 'translate(200 ' + CA + ')' }, tourne(0, 0, 60, arc)) + poussieres(R, 26, JA, 1.2) +
+        g({ 'class': 'av-actif' }, g({ transform: 'translate(200 ' + CA + ')' }, tourne(0, 0, 8, arc, true)) + rect(0, 0, 400, 400, { fill: JA, 'fill-opacity': '.05' }));
       /* anneaux orbitaux : chacun incline, tourne dans son plan */
       function anneaux(vit) {
         var s = '';
@@ -1970,9 +1973,11 @@
 
   function idValide(id) { return DESSINS[id] ? id : ORDRE[0]; }
 
-  function svg(id, prefixe) {
+  function svg(id, prefixe, avecPortrait) {
     id = idValide(id);
-    var r = DESSINS[id].dessin(kit(id, prefixe));
+    var kt = kit(id, prefixe);
+    kt.portrait = !!avecPortrait; /* un portrait couvre le corps : le fond peut se caler sur lui */
+    var r = DESSINS[id].dessin(kt);
     return '<svg class="av-svg av-' + id + '" ' + TETE + '><defs>' + (r.defs || '') + '</defs>' +
       '<g class="av-fond">' + (r.fond || '') + '</g><g class="av-corps">' + (r.corps || '') + '</g>' +
       (r.dessus ? '<g class="av-dessus">' + r.dessus + '</g>' : '') + '</svg>';
@@ -3053,7 +3058,7 @@
           ' onerror="this.setAttribute(\'data-ko\', \'\')" onloadeddata="this.setAttribute(\'data-pret\', \'\')"></video>';
       });
     }
-    return '<style>' + css(id, o.ancetre) + '</style>' + svg(id, o.prefixe || 'avs') +
+    return '<style>' + css(id, o.ancetre) + '</style>' + svg(id, o.prefixe || 'avs', !!o.portrait) +
       portrait(id, o.portrait, (o.prefixe || 'avs') + 'p') + '<div class="av-videos">' + vids + '</div>';
   }
 
