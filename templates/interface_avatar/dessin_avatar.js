@@ -36,7 +36,7 @@
 (function (G) {
   'use strict';
 
-  var VERSION = '2026.12.07e';
+  var VERSION = '2026.12.07h';
   var ORDRE = ['jarvis', 'vision', 'skynet', 'hal_9000', 'c3po', 'baymax', 'glados', 'robocop',
     'agent_smith', 'samantha', 'cortana', 'walle', 'daft_punk', 'ava', 'tars', 'wopr', 'm3gan',
     'viki', 'muthur', 'sonny', 'tron'];
@@ -1449,8 +1449,10 @@
   DESSINS.jarvis = {
     dessin: function (k) {
       var R = k.R, u = k.u, i;
+      /* sous le portrait (l'anneau de rubans turquoise), un fond noir a peine teinte, sans grille ni or */
+      var TU = '#2FC4BA';
       var defs =
-        fondPlein(k, [[0, '#12161f'], [.55, '#070a10'], [1, '#020305']]) +
+        fondPlein(k, k.portrait ? [[0, '#06181a'], [.55, '#020809'], [1, '#000202']] : [[0, '#12161f'], [.55, '#070a10'], [1, '#020305']]) +
         k.rg('coeur', '', [[0, '#ffffff', .95], [.25, '#ffe9b8', .7], [.6, JA, .25], [1, JA, 0]]) +
         k.rg('bleu', '', [[0, '#dff4ff', .6], [.5, CY, .18], [1, CY, 0]]);
       /* grille holographique doree : sol et voute en fil de fer */
@@ -1469,9 +1471,11 @@
       /* centre du reacteur : celui de la sphere du portrait (0,47 de l'image a l'echelle 0,86, dy -0,01 : 214 px),
          celui de l'hologramme dessine sinon */
       var CA = k.portrait ? 214 : 180;
+      /* sous un portrait (la sphere vivante), le reacteur du fond se retire : rien ne lui fait concurrence */
+      if (k.portrait) { arc = ''; grille = ''; }
       var fond = rect(0, 0, 400, 400, { fill: u('fond') }) + grille +
-        g({ transform: 'translate(200 ' + CA + ')' }, tourne(0, 0, 60, arc)) + poussieres(R, 26, JA, 1.2) +
-        g({ 'class': 'av-actif' }, g({ transform: 'translate(200 ' + CA + ')' }, tourne(0, 0, 8, arc, true)) + rect(0, 0, 400, 400, { fill: JA, 'fill-opacity': '.05' }));
+        g({ transform: 'translate(200 ' + CA + ')' }, tourne(0, 0, 60, arc)) + (k.portrait ? poussieres(R, 10, TU, 0.7) : poussieres(R, 26, JA, 1.2)) +
+        g({ 'class': 'av-actif' }, g({ transform: 'translate(200 ' + CA + ')' }, tourne(0, 0, 8, arc, true)) + rect(0, 0, 400, 400, { fill: k.portrait ? TU : JA, 'fill-opacity': '.05' }));
       /* anneaux orbitaux : chacun incline, tourne dans son plan */
       function anneaux(vit) {
         var s = '';
@@ -1825,6 +1829,11 @@
       '.av-portrait{position:absolute;inset:0;z-index:1;pointer-events:none;transform-origin:50% 100%;'
         + 'transform:translateY(var(--pdy,0%)) scale(var(--pech,1))}',
       '.av-portrait[data-ko]{display:none}',
+      /* l'HOLOGRAMME VIVANT (`portrait.holo`) : un canevas sur tout le cadre ; des qu'il tourne, l'image fixe
+         (la meme sphere a l'instant zero) s'efface sous lui */
+      '.av-holo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;'
+        + 'filter:drop-shadow(0 0 3px var(--av-lueur-portrait,rgba(0,0,0,0)))}',
+      '.av-portrait[data-holo-vivant] .av-portrait-in>img{opacity:0!important}',
       /* un cadre CARRE, cale en bas : l'image, ses reflets et sa bouche y partagent le meme repere */
       '.av-portrait-in{position:absolute;left:0;right:0;bottom:0;aspect-ratio:1/1;transform-origin:50% 72%;'
         + 'will-change:transform;animation:avc-psouffle 5.6s ease-in-out infinite}',
@@ -2130,6 +2139,9 @@
       objectifs += '<div class="av-objectif" data-zoom="' + f1(zm) + '" style="clip-path:circle(' + f2(o[2] * 100) + '% at ' + oc + ')">' +
         '<img alt="" decoding="async" draggable="false" src="' + p.u + '" style="transform-origin:' + oc + '"></div>';
     });
+    /* l'hologramme vivant : son canevas, ses parametres (dessine par `animerCorps`) */
+    var holoCv = p.holo ? '<canvas class="av-holo" width="2" height="2" data-holo="' +
+      JSON.stringify(p.holo).replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '"></canvas>' : '';
     var cadre = '<div class="av-portrait" style="--pdy:' + f((p.dy || 0) * 100) + '%;--pech:' + f1(p.ech || 1) + '">';
     /* un DUO (`figures` : [[x0, x1], ...], en fractions de la largeur) : chaque personnage est la meme
        photo decoupee a sa bande, dans son propre cadre -- le corps les anime chacun a son rythme.
@@ -2161,7 +2173,7 @@
         lueurs + ledsSvg(zonesLed, '') + levres + '</div></div>';
     }
     if (figs.length < 2) {
-      return cadre + '<div class="av-portrait-in">' + image + objectifs + sourcils + paupieres + reflets + lueurs + ledsSvg(zonesLed, '') +
+      return cadre + '<div class="av-portrait-in">' + image + holoCv + objectifs + sourcils + paupieres + reflets + lueurs + ledsSvg(zonesLed, '') +
         levres + '</div></div>';
     }
     var interieur = '';
@@ -2928,6 +2940,265 @@
     return n;
   }
 
+  /* ---------------------------------------------------------------- HOLOGRAMME VIVANT
+   * `portrait.holo` (J.A.R.V.I.S.) : un ANNEAU DE RUBANS DE PARTICULES, dessine en direct sur un canevas, autour
+   * d'une petite sphere de points. Chaque ruban est une bande de points (rangees en travers, bords plus denses)
+   * qui fait le tour du noyau : son rayon ONDULE (trois harmoniques entieres qui glissent, d'une graine), sa
+   * largeur se TORD (sinus entier : la bande se retourne, s'amincit en un fil vif puis s'elargit), et il tourne
+   * lentement, chacun a sa vitesse et dans son sens ; une poussiere de points s'echappe des bords.
+   * Les points s'accumulent en lumiere ADDITIVE dans un tampon a la resolution REELLE de l'ecran (pixels du
+   * peripherique, echelle CSS comprise) puis passent par une rampe de couleurs (sombre -> clair -> coeur) : nets
+   * au pixel, plus vifs ou les bandes se croisent. Etats : repos lent ; ecoute : l'anneau s'ouvre et ondule avec
+   * la voix entendue (`--micro`) ; reflexion : tout accelere, les bandes se tordent, la sphere scintille ;
+   * parole : les ondes gonflent et courent avec la voix (`--bouche`), le noyau s'allume.
+   * `holoImage` rend le meme anneau a un instant donne (le portrait fixe, la vignette).
+   * Parametres : centre [x, y] et rayon (fractions du cadre), couleur / clair / coeur, graine, points (par ruban),
+   * travers (rangees), poussiere ; brins [[largeur, ondulation (x rayon), torsions par tour, vitesse rad/s,
+   * eclat 0..1], ...] ; noyau [rayon (x anneau), points] ; cercles [rayon (x anneau), ...] (cercles d'interface). */
+  var HOLO_ETATS = {
+    repos: { vit: 1, eclat: 0.9, ampl: 1, taille: 1, scintille: 0, torsion: 1 },
+    listening: { vit: 1.3, eclat: 1, ampl: 1.2, taille: 1.03, scintille: 0, torsion: 1.1 },
+    processing: { vit: 2.8, eclat: 0.95, ampl: 0.85, taille: 0.97, scintille: 1, torsion: 2.4 },
+    speaking: { vit: 1.5, eclat: 1, ampl: 1.12, taille: 1, scintille: 0, torsion: 1.3 }
+  };
+  var HOLO_DEFAUT = {
+    centre: [0.5, 0.5], rayon: 0.36, couleur: '#178F88', clair: '#6FD8CF', coeur: '#D6FFFA', graine: 11,
+    points: 320, travers: 6, poussiere: 700,
+    brins: [[0.07, 0.05, 3, 0.09, 1], [0.05, 0.04, 4, -0.07, 0.9], [0.06, 0.06, 2, 0.12, 0.8]],
+    noyau: [0.19, 150], cercles: [0.42, 0.62]
+  };
+  function rvb(hex) {
+    var h = String(hex || '#ffffff').replace('#', '');
+    if (h.length === 3) h = h.replace(/(.)/g, '$1$1');
+    var n = parseInt(h, 16) || 0;
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function rgba(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (Math.round(Math.max(0, Math.min(1, a)) * 1000) / 1000) + ')'; }
+  /* la rampe de couleurs du tampon : intensite 0..2 -> pixel (0..1 : sombre -> clair, opacite croissante ;
+     1..2 : clair -> coeur, opaque), en mots de 32 bits dans l'ordre de l'ecran */
+  function rampeHolo(c, cl, co) {
+    var lut = new Uint32Array(512), le = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1, i;
+    for (i = 0; i < 512; i++) {
+      var v = i / 256, a, r, g, b;
+      if (v < 1) { a = Math.pow(v, 0.85); r = c[0] + (cl[0] - c[0]) * v; g = c[1] + (cl[1] - c[1]) * v; b = c[2] + (cl[2] - c[2]) * v; }
+      else { var t = v - 1; a = 1; r = cl[0] + (co[0] - cl[0]) * t; g = cl[1] + (co[1] - cl[1]) * t; b = cl[2] + (co[2] - cl[2]) * t; }
+      var A = Math.round(a * 255), R2 = Math.round(r), G2 = Math.round(g), B2 = Math.round(b);
+      lut[i] = le ? ((A << 24) | (B2 << 16) | (G2 << 8) | R2) >>> 0 : ((R2 << 24) | (G2 << 16) | (B2 << 8) | A) >>> 0;
+    }
+    lut[0] = 0;
+    return lut;
+  }
+  function preparerHolo(cv, params) {
+    var p = {}, k;
+    for (k in HOLO_DEFAUT) p[k] = HOLO_DEFAUT[k];
+    for (k in (params || {})) if (params[k] != null) p[k] = params[k];
+    var R = graine(p.graine || 11), i, j;
+    var M = Math.max(60, Math.min(800, p.points | 0)), K = Math.max(2, Math.min(10, p.travers | 0));
+    var brins = (p.brins || []).slice(0, 12).map(function (b) {
+      var harm = [], jit = new Float32Array(M * 3);
+      /* trois harmoniques entieres (l'anneau se referme), la premiere la plus ample */
+      for (j = 0; j < 3; j++) harm.push([2 + Math.floor(R() * 5), (0.55 + R() * 0.45) * (j ? 0.55 : 1), (R() < 0.5 ? -1 : 1) * (0.25 + R() * 0.55), R() * 6.2832]);
+      for (j = 0; j < jit.length; j++) jit[j] = (R() - 0.5) * 2;
+      return { l: +b[0], a: +b[1], tw: Math.max(0, Math.round(+b[2])), v: +b[3], el: +b[4], harm: harm, r0: (R() - 0.5) * 0.12,
+        tv: (R() < 0.5 ? -1 : 1) * (0.2 + R() * 0.35), tph: R() * 6.2832, rot: R() * 6.2832, jit: jit };
+    });
+    /* la poussiere : des points epars aux bords des rubans, plutot vers l'exterieur */
+    var pous = [], np = brins.length ? Math.max(0, Math.min(3000, p.poussiere | 0)) : 0;
+    for (i = 0; i < np; i++) {
+      var tri = R() + R() - 1;
+      pous.push([Math.floor(R() * brins.length), R(), tri * 1.9 + (R() < 0.5 ? 0.9 : 0) * R(), 0.25 + R() * 0.55, R() * 6.2832]);
+    }
+    /* la sphere du noyau : spirale de Fibonacci */
+    var nn = Math.max(0, Math.min(400, ((p.noyau || [])[1]) | 0)), sph = [];
+    for (i = 0; i < nn; i++) {
+      var z = 1 - 2 * (i + 0.5) / nn, r = Math.sqrt(Math.max(0, 1 - z * z)), th = 2.39996 * i + (R() - 0.5) * 0.3;
+      sph.push([r * Math.cos(th), z, r * Math.sin(th), R()]);
+    }
+    var c = rvb(p.couleur), cl = rvb(p.clair), co = rvb(p.coeur);
+    /* les sinus et cosinus des pas du tour (les harmoniques sont entieres : un pas k fois plus loin dans la table) */
+    var cosT = new Float32Array(M * 3), sinT = new Float32Array(M * 3);
+    for (i = 0; i < M * 3; i++) { cosT[i] = Math.cos(i * 6.283185307 / (M * 3)); sinT[i] = Math.sin(i * 6.283185307 / (M * 3)); }
+    return { cv: cv, cosT: cosT, sinT: sinT, ctx: cv.getContext('2d'), p: p, M: M, K: K, brins: brins, pous: pous, sph: sph, c: c, cl: cl, co: co,
+      lut: rampeHolo(c, cl, co), rc: new Float32Array(M * 3), lw2: new Float32Array(M * 3), rot: 0, temps: 0, S: 0, w: 0, ech: 1,
+      mesure: 0, acc: null, img: null, u32: null, points: 0,
+      s: { vit: 1, eclat: 0.9, ampl: 1, taille: 1, scintille: 0, torsion: 1, voix: 0, micro: 0 } };
+  }
+  /* un point de lumiere, reparti sur ses quatre pixels voisins (sous-pixel, sans flou) */
+  function deposer(h, x, y, a) {
+    var S = h.S, x0 = x | 0, y0 = y | 0;
+    if (x < 0 || y < 0 || x0 >= S - 1 || y0 >= S - 1) return;
+    var fx = x - x0, fy = y - y0, k = y0 * S + x0, acc = h.acc, li = h.liste, n = h.nl;
+    /* les pixels touches sont notes une fois : seuls eux passent ensuite par la rampe */
+    if (n < li.length - 4) {
+      if (acc[k] === 0) li[n++] = k;
+      if (acc[k + 1] === 0) li[n++] = k + 1;
+      if (acc[k + S] === 0) li[n++] = k + S;
+      if (acc[k + S + 1] === 0) li[n++] = k + S + 1;
+      h.nl = n;
+    } else h.deborde = true;
+    acc[k] += a * (1 - fx) * (1 - fy); acc[k + 1] += a * fx * (1 - fy);
+    acc[k + S] += a * (1 - fx) * fy; acc[k + S + 1] += a * fx * fy;
+    h.points++;
+  }
+  function dessinerHolo(h, dt, etat, voix, micro, fixe) {
+    var cv = h.cv, ctx = h.ctx, p = h.p, s = h.s;
+    if (!ctx) return;
+    var W = fixe ? fixe.cote : (cv.offsetWidth || cv.clientWidth || 0);
+    if (!W) return;
+    /* la resolution REELLE : pixels du peripherique, echelle CSS du cadre comprise (relevee de temps en temps) */
+    if (!fixe && (h.mesure-- <= 0 || W !== h.w)) {
+      h.mesure = 45;
+      var bx = cv.getBoundingClientRect ? cv.getBoundingClientRect() : null;
+      h.ech = bx && bx.width ? Math.max(0.5, Math.min(2, Math.round(bx.width / W * 20) / 20)) : 1;
+    }
+    var S = fixe ? Math.round(W) : Math.min(1000, Math.round(W * Math.min(3, G.devicePixelRatio || 1) * h.ech));
+    if (S !== h.S || !h.acc) {
+      cv.width = S; cv.height = S; h.S = S; h.w = W;
+      h.acc = new Float32Array(S * S);
+      h.img = ctx.createImageData ? ctx.createImageData(S, S) : null;
+      h.u32 = h.img && h.img.data ? new Uint32Array(h.img.data.buffer) : null;
+      h.liste = new Int32Array(Math.min(S * S, 400000)); h.avant = new Int32Array(h.liste.length);
+      h.nl = h.na = 0; h.deborde = h.toutEfface = false;
+    }
+    h.w = W;
+    /* l'allure de l'etat, rejointe en douceur (sauf une image fixe) */
+    var e = HOLO_ETATS[etat] || HOLO_ETATS.repos, kk = fixe ? 1 : Math.min(1, dt * 2.5), cle;
+    for (cle in e) s[cle] += (e[cle] - s[cle]) * kk;
+    s.voix += ((voix || 0) - s.voix) * (fixe ? 1 : Math.min(1, dt * 14));
+    s.micro += ((micro || 0) - s.micro) * (fixe ? 1 : Math.min(1, dt * 8));
+    h.temps += dt;
+    h.rot += dt * 0.35 * s.vit;
+    var T = h.temps, cx = p.centre[0] * S, cy = p.centre[1] * S, i, j, q, b;
+    var Ra = p.rayon * S * s.taille * (1 + 0.02 * s.voix + 0.015 * s.micro + 0.006 * Math.sin(T * 0.9));
+    var el = s.eclat * (1 + (s.scintille ? 0.1 * Math.sin(T * 19) * Math.sin(T * 5.3) : 0));
+    var M = h.M, M3 = M * 3, K = h.K, rc = h.rc, lw2 = h.lw2, d = S / 600;
+    /* la meme lumiere a toute resolution : plus de pixels = des points plus espaces, chacun un peu plus vif */
+    var kr = Math.sqrt(S / 800);
+    h.points = 0; h.nl = 0; h.deborde = false;
+    /* les rubans */
+    var ampl = s.ampl * (1 + 1.5 * s.voix + 0.9 * s.micro);
+    for (q = 0; q < h.brins.length; q++) {
+      b = h.brins[q];
+      b.rot += dt * b.v * s.vit;
+      b.tph += dt * b.tv * s.vit * s.torsion;
+      for (j = 0; j < 3; j++) b.harm[j][3] += dt * b.harm[j][2] * s.vit;
+      var A = Ra * b.a * ampl, L = Ra * b.l, dv = Ra * b.a * 0.9 * s.voix;
+      /* le centre et la demi-largeur du ruban, sur trois fois plus de pas que de points (les bords) :
+         sin(k u + ph) = sin(k u) cos ph + cos(k u) sin ph, lus dans la table */
+      var hm = b.harm, cT = h.cosT, sT = h.sinT, ks = [], i6;
+      for (j = 0; j < 3; j++) ks.push(hm[j][0], Math.cos(hm[j][3]) * hm[j][1] * A, Math.sin(hm[j][3]) * hm[j][1] * A);
+      var cTw = Math.cos(b.tph) * L, sTw = Math.sin(b.tph) * L, phV = -T * 7.5 + q, cV = Math.cos(phV) * dv, sV = Math.sin(phV) * dv;
+      for (i = 0; i < M3; i++) {
+        var i1 = (ks[0] * i) % M3, i2 = (ks[3] * i) % M3, i3 = (ks[6] * i) % M3;
+        i6 = (6 * i) % M3;
+        rc[i] = Ra * (1 + b.r0) + sT[i1] * ks[1] + cT[i1] * ks[2] + sT[i2] * ks[4] + cT[i2] * ks[5] + sT[i3] * ks[7] + cT[i3] * ks[8] +
+          sT[i6] * cV + cT[i6] * sV;
+        if (b.tw) { var it = (b.tw * i) % M3; lw2[i] = sT[it] * cTw + cT[it] * sTw; } else lw2[i] = L;
+      }
+      var cR = Math.cos(b.rot), sR = Math.sin(b.rot), fort = b.el * el * kr, aBord = 1.45 * fort, aIn = 0.7 * fort, jt = 0.9 * d;
+      for (i = 0; i < M3; i++) {
+        var ca = cT[i] * cR - sT[i] * sR, sa = sT[i] * cR + cT[i] * sR, w = lw2[i], r0 = rc[i];
+        /* les deux bords, a chaque pas : un fil net et vif, l'autre frange de particules */
+        var r1 = r0 + w + b.jit[i] * jt * 0.2, r2 = r0 - w - b.jit[(i + M) % M3] * jt;
+        deposer(h, cx + ca * r1, cy + sa * r1, aBord);
+        deposer(h, cx + ca * r2, cy + sa * r2, aBord);
+        /* les rangees du travers, un pas sur trois : les barreaux de la bande */
+        if (i % 3 === 0) for (j = 1; j < K - 1; j++) {
+          var rr = r0 + w * (-1 + 2 * j / (K - 1));
+          deposer(h, cx + ca * rr, cy + sa * rr, aIn);
+        }
+      }
+    }
+    /* la poussiere : elle suit son ruban et fremit */
+    for (i = 0; i < h.pous.length; i++) {
+      var po = h.pous[i];
+      b = h.brins[po[0]];
+      var u2 = po[1] * 6.28318, an2 = u2 + b.rot, hm2 = b.harm;
+      var ww = Math.abs(b.tw ? Ra * b.l * Math.sin(b.tw * u2 + b.tph) : Ra * b.l) + 2 * d;
+      var rp = Ra * (1 + b.r0) + Ra * b.a * ampl * (Math.sin(hm2[0][0] * u2 + hm2[0][3]) * hm2[0][1] +
+        Math.sin(hm2[1][0] * u2 + hm2[1][3]) * hm2[1][1] + Math.sin(hm2[2][0] * u2 + hm2[2][3]) * hm2[2][1]);
+      var rd = rp + ww * po[2] + 1.5 * d * Math.sin(T * 1.7 + po[4]);
+      deposer(h, cx + Math.cos(an2) * rd, cy + Math.sin(an2) * rd, po[3] * 1.8 * kr * b.el * el * (0.75 + 0.25 * Math.sin(T * 2.3 + po[4])));
+    }
+    /* la sphere du noyau : des points qui tournent, plus vifs devant ; elle s'allume avec la voix */
+    var rN = Ra * ((p.noyau || [])[0] || 0.19) * (1 + 0.08 * s.voix + 0.04 * s.micro), ecN = el * (1 + 1.3 * s.voix + 0.5 * s.micro);
+    var cr = Math.cos(h.rot * 0.8), sr = Math.sin(h.rot * 0.8), ci = 0.93, si = 0.37;
+    for (i = 0; i < h.sph.length; i++) {
+      var v = h.sph[i], x = v[0] * cr + v[2] * sr, z = -v[0] * sr + v[2] * cr, y2 = v[1] * ci - z * si, z2 = v[1] * si + z * ci;
+      var sc2 = s.scintille ? 0.6 + 0.8 * Math.max(0, Math.sin(T * 9 + v[3] * 40)) : 1;
+      deposer(h, cx + x * rN, cy + y2 * rN, (0.12 + 0.3 * (z2 + 1)) * kr * ecN * sc2);
+    }
+    /* le tampon -> l'ecran, par la rampe de couleurs ; il se vide en passant */
+    var acc = h.acc, u32 = h.u32, lut = h.lut, n = S * S, a0, k3;
+    if (u32) {
+      if (h.deborde || h.toutEfface) {
+        /* trop de pixels pour la liste : tout le tampon */
+        for (i = 0; i < n; i++) {
+          a0 = acc[i];
+          if (a0 !== 0) { u32[i] = lut[a0 >= 1.996 ? 511 : (a0 * 256) | 0]; acc[i] = 0; }
+          else if (u32[i] !== 0) u32[i] = 0;
+        }
+        h.toutEfface = h.deborde;
+        h.na = 0;
+      } else {
+        /* les pixels de l'image precedente s'eteignent, ceux de celle-ci s'allument */
+        var av = h.avant, li2 = h.liste;
+        for (i = 0; i < h.na; i++) u32[av[i]] = 0;
+        for (i = 0; i < h.nl; i++) {
+          k3 = li2[i]; a0 = acc[k3];
+          if (a0 !== 0) { u32[k3] = lut[a0 >= 1.996 ? 511 : (a0 * 256) | 0]; acc[k3] = 0; }
+        }
+        h.avant = li2; h.liste = av; h.na = h.nl;
+      }
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.putImageData(h.img, 0, 0);
+    } else {
+      for (i = 0; i < n; i++) acc[i] = 0;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, S, S);
+    }
+    /* par-dessus, en lumiere additive : la lueur du centre, les cercles d'interface, le disque du noyau */
+    ctx.globalCompositeOperation = 'lighter';
+    var lw = Math.max(1, d);
+    var halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, Ra * 1.25);
+    halo.addColorStop(0, rgba(h.c, 0.16 * el));
+    halo.addColorStop(0.55, rgba(h.c, 0.07 * el));
+    halo.addColorStop(1, rgba(h.c, 0));
+    ctx.fillStyle = halo;
+    ctx.fillRect(cx - Ra * 1.25, cy - Ra * 1.25, Ra * 2.5, Ra * 2.5);
+    ctx.lineWidth = lw;
+    (p.cercles || []).forEach(function (k2) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, Ra * k2, 0, 6.2832);
+      ctx.strokeStyle = rgba(h.c, 0.16 * el);
+      ctx.stroke();
+    });
+    if (h.sph.length) {
+      var gd = ctx.createRadialGradient(cx, cy, 0, cx, cy, rN * 1.15);
+      gd.addColorStop(0, rgba(h.c, 0.07 * ecN));
+      gd.addColorStop(0.8, rgba(h.c, 0.13 * ecN));
+      gd.addColorStop(0.95, rgba(h.cl, 0.18 * ecN));
+      gd.addColorStop(1, rgba(h.cl, 0));
+      ctx.fillStyle = gd;
+      ctx.fillRect(cx - rN * 1.15, cy - rN * 1.15, rN * 2.3, rN * 2.3);
+      ctx.beginPath();
+      ctx.arc(cx, cy, rN, 0, 6.2832);
+      ctx.strokeStyle = rgba(h.cl, 0.32 * ecN);
+      ctx.lineWidth = lw * 1.2;
+      ctx.stroke();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  /* une image de l'anneau a l'instant `t` (s) dans l'etat donne : le portrait fixe et la vignette */
+  function holoImage(params, cote, t, etat) {
+    var cv = G.document.createElement('canvas');
+    var h = preparerHolo(cv, params);
+    var pasT = 1 / 30, n = Math.round((t || 0) / pasT);
+    for (var i = 0; i < n; i++) dessinerHolo(h, pasT, etat || 'repos', 0, 0, { cote: cote });
+    dessinerHolo(h, 0, etat || 'repos', 0, 0, { cote: cote });
+    return cv;
+  }
+
   function animerCorps(hote) {
     if (!hote || !G.requestAnimationFrame) return;
     if (hote.__avCorps) { hote.__avCorps.lancer(); return; }
@@ -2978,10 +3249,13 @@
         c.obj = [];
         c.objZ = 0;
         c.objV = -1;
+        c.hcv = c.hg = null;
         if (c.cadre) {
           c.cadre.parentNode.setAttribute('data-corps', '');
           var visage = c.tete || c.cadre;
           c.img = visage.querySelector('img');
+          /* l'hologramme vivant (dans le cadre du visage, comme l'image) */
+          c.hcv = visage.querySelector('canvas.av-holo');
           c.cv = visage.querySelector('.av-sourcils');
           c.pv = visage.querySelector('.av-paupieres');
           /* les objectifs : leurs images, grossies a chaque image selon `objectif` */
@@ -3013,6 +3287,17 @@
         /* le bloc bascule : la lumiere de face le quitte un peu */
         var ob2 = Math.round((1 - (isFinite(br.amp[2]) ? br.amp[2] : 0.12) * Math.abs((s.bras || [])[br.k] || 0)) * 1000) / 1000;
         if (ob2 !== br.ombre) { br.cd.style.filter = ob2 >= 1 ? '' : 'brightness(' + ob2 + ')'; br.ombre = ob2; }
+      }
+      /* l'hologramme vivant : une image par pas, a l'allure de l'etat et de la voix */
+      if (c.hcv) {
+        if (!c.hg) {
+          var hp = null;
+          try { hp = JSON.parse(c.hcv.getAttribute('data-holo') || 'null'); } catch (e) { hp = null; }
+          c.hg = preparerHolo(c.hcv, hp);
+          c.cadre.parentNode.setAttribute('data-holo-vivant', '');
+        }
+        dessinerHolo(c.hg, Math.min(0.1, dt) * (reduit ? 0.3 : 1), etat, parseFloat(st.getPropertyValue('--bouche')) || 0,
+          parseFloat(st.getPropertyValue('--micro')) || 0);
       }
       if (c.obj.length && c.objZ) {
         var zo = Math.round((1 + (s.objectif || 0) * c.objZ) * 1e4) / 1e4;
@@ -3084,9 +3369,10 @@
       u: '/local/avatars/' + id + '/' + (a.portrait.f || 'portrait.webp') + '?v=' + encodeURIComponent(a.portrait.v),
       ech: a.portrait.ech, dy: a.portrait.dy, lun: a.portrait.lun, bouche: a.portrait.bouche, sourcils: a.portrait.so,
       yeux: a.portrait.ye, lueurs: a.portrait.lu, figures: a.portrait.fi, leds: a.portrait.le, tete: a.portrait.te, objectifs: a.portrait.ob,
-      bras: a.portrait.br, teinte: a.teinte } : null;
+      bras: a.portrait.br, holo: a.portrait.ho, teinte: a.teinte } : null;
     var cle = id + '|' + (a.v || '0') + '|' + (p ? a.portrait.v : '-') + '|' + VERSION + (p && p.tete ? '|' + JSON.stringify(p.tete) : '') +
-      (p && p.objectifs ? '|' + JSON.stringify(p.objectifs) : '') + (p && p.bras ? '|' + JSON.stringify(p.bras) : '');
+      (p && p.objectifs ? '|' + JSON.stringify(p.objectifs) : '') + (p && p.bras ? '|' + JSON.stringify(p.bras) : '') +
+      (p && p.holo ? '|' + JSON.stringify(p.holo) : '');
     /* le corps d'un portrait respire en permanence (relance s'il s'etait arrete : carte cachee) */
     if (p) animerCorps(hote);
     if (zone.getAttribute('data-monte') === cle) return;
@@ -3109,6 +3395,8 @@
     /* le corps d'un portrait : respiration, posture, sourcils (`animerCorps(hote)` : carte) */
     animerCorps: animerCorps, modeleCorps: modeleCorps, matriceCorps: matriceCorps, souffleForme: souffleForme,
     matriceTete: matriceTete, decoupeTete: decoupeTete, matriceBras: matriceBras, decoupeBras: decoupeBras,
+    /* l'hologramme vivant (J.A.R.V.I.S.) */
+    preparerHolo: preparerHolo, dessinerHolo: dessinerHolo, holoImage: holoImage, HOLO_ETATS: HOLO_ETATS,
     attenuerCorps: attenuerCorps, preparerSourcils: preparerSourcils, dessinerSourcils: dessinerSourcils, corps: CORPS,
     preparerPaupieres: preparerPaupieres, dessinerPaupieres: dessinerPaupieres, boiteYeux: boiteYeux, cligne: CLIGNE,
     parametresLevres: parametresLevres, ouvertureLevres: ouvertureLevres, paroleSynthetique: paroleSynthetique
