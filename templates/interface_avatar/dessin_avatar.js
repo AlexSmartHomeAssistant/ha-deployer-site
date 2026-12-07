@@ -36,7 +36,7 @@
 (function (G) {
   'use strict';
 
-  var VERSION = '2026.12.07h';
+  var VERSION = '2026.12.07i';
   var ORDRE = ['jarvis', 'vision', 'skynet', 'hal_9000', 'c3po', 'baymax', 'glados', 'robocop',
     'agent_smith', 'samantha', 'cortana', 'walle', 'daft_punk', 'ava', 'tars', 'wopr', 'm3gan',
     'viki', 'muthur', 'sonny', 'tron'];
@@ -1258,8 +1258,9 @@
     dessin: function (k) {
       var R = k.R, u = k.u, i, j;
       var defs =
-        k.lg('fond', ' x2="0" y2="1"', [[0, '#e9ecef'], [.6, '#c9ced3'], [1, '#8e959c']]) +
-        k.lg('panneau', ' x2="1" y2="1"', [[0, '#ffffff'], [1, '#dfe3e7']]) +
+        /* sous le portrait (le module blanc et sombre de la photo), la salle s'assombrit : il s'en detache */
+        k.lg('fond', ' x2="0" y2="1"', k.portrait ? [[0, '#23272b'], [.6, '#16191c'], [1, '#0b0d0f']] : [[0, '#e9ecef'], [.6, '#c9ced3'], [1, '#8e959c']]) +
+        k.lg('panneau', ' x2="1" y2="1"', k.portrait ? [[0, '#2c3136'], [1, '#1d2125']] : [[0, '#ffffff'], [1, '#dfe3e7']]) +
         k.rg('coque', ' cx=".35" cy=".3" r=".9"', [[0, '#ffffff'], [.55, '#e2e6ea'], [1, '#9aa2aa']]) +
         k.lg('noir', ' x2="0" y2="1"', [[0, '#4a4f55'], [1, '#16191c']]) +
         k.rg('oeil', '', [[0, '#fffbe0'], [.3, '#ffe58a'], [.65, JA], [1, '#b8781e']]) +
@@ -1269,7 +1270,7 @@
       for (j = 0; j < 6; j++) {
         for (i = 0; i < 6; i++) {
           var x = i * 68 - 8, y = j * 68 - 8, anim = R() < .3;
-          var p = rect(x + 3, y + 3, 62, 62, { rx: 3, fill: u('panneau'), stroke: '#aab1b8', 'stroke-width': 1 });
+          var p = rect(x + 3, y + 3, 62, 62, { rx: 3, fill: u('panneau'), stroke: k.portrait ? '#3d434a' : '#aab1b8', 'stroke-width': 1 });
           panneaux += anim ? g({ 'class': 'av-flotte', style: '--d:' + (5 + R() * 6).toFixed(1) + 's;--h:' + (R() < .5 ? -6 : 6) + 'px;animation-delay:-' + (R() * 6).toFixed(1) + 's' }, p) : p;
         }
       }
@@ -2173,7 +2174,10 @@
         lueurs + ledsSvg(zonesLed, '') + levres + '</div></div>';
     }
     if (figs.length < 2) {
-      return cadre + '<div class="av-portrait-in">' + image + holoCv + objectifs + sourcils + paupieres + reflets + lueurs + ledsSvg(zonesLed, '') +
+      /* un corps SUSPENDU (`suspendu` : GLaDOS) : son attache et ses amplitudes, lues par `animerCorps` */
+      var su = p.suspendu && p.suspendu.pivot ? ' data-susp="' + [p.suspendu.pivot[0], p.suspendu.pivot[1], p.suspendu.balance,
+        p.suspendu.incline, p.suspendu.hoche].map(function (v) { return f2(+v || 0); }).join(',') + '"' : '';
+      return cadre + '<div class="av-portrait-in"' + su + '>' + image + holoCv + objectifs + sourcils + paupieres + reflets + lueurs + ledsSvg(zonesLed, '') +
         levres + '</div></div>';
     }
     var interieur = '';
@@ -2756,6 +2760,21 @@
     return M;
   }
 
+  /* La matrice CSS d'un corps SUSPENDU (GLaDOS) : tout tourne autour de l'ATTACHE (`a.pivot`, fractions du cadre) --
+     le balancement lent devient un pendule (`balance` degres par unite), l'inclinaison d'ecoute ou de reflexion la
+     penche (`incline`), le hochement des accents de la voix la fait plonger un peu (`hoche`) ; la respiration est une
+     tres legere echelle depuis l'attache. PURE. */
+  function matriceSuspendu(s, W, a) {
+    W = W || 300;
+    a = a || {};
+    var nb = function (v, d) { return v != null && isFinite(+v) ? +v : d; };
+    var px = nb(a.pivot && a.pivot[0], 0.5) * W, py = nb(a.pivot && a.pivot[1], 0) * W;
+    var deg = (s.rotation || 0) * nb(a.balance, 5) + (s.tete || 0) * nb(a.incline, 1.2) + (s.baisse || 0) * nb(a.hoche, 1.5);
+    var an = deg * Math.PI / 180, co = Math.cos(an), sn = Math.sin(an), e = 1 + ((s.echelle || 1) - 1) * 0.6;
+    var A = co * e, B = sn * e, C2 = -sn * e, D2 = co * e;
+    return [A, B, C2, D2, px - (A * px + C2 * py), py - (B * px + D2 * py)];
+  }
+
   /* La matrice CSS du cadre de la TETE MOBILE : celle du corps, puis la tete autour de son pivot (le bas
      du cou) -- decalee de cote, inclinee (le haut suit le decalage) et un peu etroite, comme une tete qui
      se tourne. `a` : { pivot [x, y] (fractions), angle (degres), decalage (fraction de W), ecrase }. PURE. */
@@ -3240,6 +3259,12 @@
         /* la tete penchee a l'ecoute : propre a l'avatar affiche (un autre avatar, une autre tete) */
         c.m.ecoute = c.teteA ? c.teteA.ecoute : 0;
         c.cadre = c.cadres[0] || null;
+        /* un corps suspendu : il se balance autour de son attache (`matriceSuspendu`) */
+        c.susp = null;
+        if (c.cadre && c.cadre.getAttribute && c.cadre.getAttribute('data-susp')) {
+          var sp = String(c.cadre.getAttribute('data-susp')).split(',').map(parseFloat);
+          if (sp.length === 5 && sp.every(isFinite)) c.susp = { pivot: [sp[0], sp[1]], balance: sp[2], incline: sp[3], hoche: sp[4] };
+        }
         c.autres = c.cadres.slice(1).map(function (cd, k) {
           return { cd: cd, m: modeleCorps(hash('corps|' + (hote.getAttribute('data-skin') || '') + '|' + (k + 1))),
             cx: parseFloat(cd.getAttribute ? cd.getAttribute('data-cx') : '') };
@@ -3279,7 +3304,7 @@
       var arrondi = function (v) { return Math.round(v * 1e5) / 1e5; };
       var largeur = c.cadre.offsetWidth || 300;
       var cx0 = parseFloat(c.cadre.getAttribute ? c.cadre.getAttribute('data-cx') : '');
-      c.cadre.style.transform = 'matrix(' + matriceCorps(s, largeur, cx0).map(arrondi).join(',') + ')';
+      c.cadre.style.transform = 'matrix(' + (c.susp ? matriceSuspendu(s, largeur, c.susp) : matriceCorps(s, largeur, cx0)).map(arrondi).join(',') + ')';
       if (c.tete) c.tete.style.transform = 'matrix(' + matriceTete(s, largeur, cx0, c.teteA).map(arrondi).join(',') + ')';
       for (var ib = 0; ib < c.bras.length; ib++) {
         var br = c.bras[ib];
@@ -3369,10 +3394,10 @@
       u: '/local/avatars/' + id + '/' + (a.portrait.f || 'portrait.webp') + '?v=' + encodeURIComponent(a.portrait.v),
       ech: a.portrait.ech, dy: a.portrait.dy, lun: a.portrait.lun, bouche: a.portrait.bouche, sourcils: a.portrait.so,
       yeux: a.portrait.ye, lueurs: a.portrait.lu, figures: a.portrait.fi, leds: a.portrait.le, tete: a.portrait.te, objectifs: a.portrait.ob,
-      bras: a.portrait.br, holo: a.portrait.ho, teinte: a.teinte } : null;
+      bras: a.portrait.br, holo: a.portrait.ho, suspendu: a.portrait.su, teinte: a.teinte } : null;
     var cle = id + '|' + (a.v || '0') + '|' + (p ? a.portrait.v : '-') + '|' + VERSION + (p && p.tete ? '|' + JSON.stringify(p.tete) : '') +
       (p && p.objectifs ? '|' + JSON.stringify(p.objectifs) : '') + (p && p.bras ? '|' + JSON.stringify(p.bras) : '') +
-      (p && p.holo ? '|' + JSON.stringify(p.holo) : '');
+      (p && p.holo ? '|' + JSON.stringify(p.holo) : '') + (p && p.suspendu ? '|' + JSON.stringify(p.suspendu) : '');
     /* le corps d'un portrait respire en permanence (relance s'il s'etait arrete : carte cachee) */
     if (p) animerCorps(hote);
     if (zone.getAttribute('data-monte') === cle) return;
@@ -3396,7 +3421,7 @@
     animerCorps: animerCorps, modeleCorps: modeleCorps, matriceCorps: matriceCorps, souffleForme: souffleForme,
     matriceTete: matriceTete, decoupeTete: decoupeTete, matriceBras: matriceBras, decoupeBras: decoupeBras,
     /* l'hologramme vivant (J.A.R.V.I.S.) */
-    preparerHolo: preparerHolo, dessinerHolo: dessinerHolo, holoImage: holoImage, HOLO_ETATS: HOLO_ETATS,
+    matriceSuspendu: matriceSuspendu, preparerHolo: preparerHolo, dessinerHolo: dessinerHolo, holoImage: holoImage, HOLO_ETATS: HOLO_ETATS,
     attenuerCorps: attenuerCorps, preparerSourcils: preparerSourcils, dessinerSourcils: dessinerSourcils, corps: CORPS,
     preparerPaupieres: preparerPaupieres, dessinerPaupieres: dessinerPaupieres, boiteYeux: boiteYeux, cligne: CLIGNE,
     parametresLevres: parametresLevres, ouvertureLevres: ouvertureLevres, paroleSynthetique: paroleSynthetique
