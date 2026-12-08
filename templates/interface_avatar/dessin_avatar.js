@@ -3096,11 +3096,15 @@
    * ligne de balayage parcourt la sphere de haut en bas, la surface scintille) ; parole (le coeur s'allume et
    * lance des ondes sur les accents de `--bouche`, le faisceau monte plus vite et plus vif). */
   var HOLO_ETATS = {
-    repos: { vit: 1, eclat: 0.9, ampl: 1, taille: 1, scintille: 0, torsion: 1, balaye: 0, ecoute: 0 },
-    listening: { vit: 1.3, eclat: 1, ampl: 1.2, taille: 1.03, scintille: 0, torsion: 1.1, balaye: 0, ecoute: 1 },
-    processing: { vit: 2.8, eclat: 0.95, ampl: 0.85, taille: 0.97, scintille: 1, torsion: 2.4, balaye: 1, ecoute: 0 },
-    speaking: { vit: 1.5, eclat: 1, ampl: 1.12, taille: 1, scintille: 0, torsion: 1.3, balaye: 0, ecoute: 0 }
+    repos: { vit: 1, eclat: 0.9, ampl: 1, taille: 1, scintille: 0, torsion: 1, balaye: 0, ecoute: 0, tour: 0.5 },
+    listening: { vit: 1.3, eclat: 1, ampl: 1.2, taille: 1.03, scintille: 0, torsion: 1.1, balaye: 0, ecoute: 1, tour: 1 },
+    processing: { vit: 2.8, eclat: 0.95, ampl: 0.85, taille: 0.97, scintille: 1, torsion: 2.4, balaye: 1, ecoute: 0, tour: 2.4 },
+    speaking: { vit: 1.5, eclat: 1, ampl: 1.12, taille: 1, scintille: 0, torsion: 1.3, balaye: 0, ecoute: 0, tour: 1.35 }
   };
+  /* `tour` : l'allure des ROTATIONS de la sphere sur photo (anneaux, sol, globe) -- veille lente, ecoute,
+     parole (relevee par la voix), reflexion rapide ; rejointe lentement (`TOUR_LISSAGE` par seconde) : on voit
+     tout accelerer et ralentir */
+  var TOUR_LISSAGE = 0.9;
   var HOLO_DEFAUT = {
     centre: [0.5, 0.5], rayon: 0.36, couleur: '#178F88', clair: '#6FD8CF', coeur: '#D6FFFA', graine: 11,
     points: 320, travers: 6, poussiere: 700,
@@ -3159,9 +3163,32 @@
     var orb = (p.orbites || []).slice(0, 10).map(function (o) {
       var nc = Math.max(0, Math.min(6, o[6] | 0)), ph = [];
       for (j = 0; j < nc; j++) ph.push(j * 6.2832 / nc + (R() - 0.5) * 0.9);
+      /* les tirets de l'anneau (repere d'interface) : `o[8]` arcs egalement repartis, de longueurs inegales */
+      var nt = Math.max(0, Math.min(8, o[8] | 0)), ti = [];
+      for (j = 0; j < nt; j++) ti.push([j * 6.2832 / nt + (R() - 0.5) * 0.4, 0.18 + R() * 0.3]);
       return { cx: +o[0], cy: +o[1], a: +o[2], b: +o[3], ang: (+o[4] || 0) * Math.PI / 180, v: +o[5] || 0, ph: ph,
-        el: o[7] == null ? 1 : +o[7], rot: R() * 6.2832 };
+        el: o[7] == null ? 1 : +o[7], rot: R() * 6.2832, ti: ti };
     });
+    /* les anneaux du SOL (ellipses relevees autour du socle) : des tirets qui tournent, chacun son sens */
+    var sol = (p.sol || []).slice(0, 8).map(function (o) {
+      var nt = Math.max(1, Math.min(12, o[5] | 0)), ti = [];
+      for (j = 0; j < nt; j++) ti.push([j * 6.2832 / nt + (R() - 0.5) * 0.5, 0.12 + R() * 0.32]);
+      var r0 = R() * 6.2832;
+      return { cx: +o[0], cy: +o[1], a: +o[2], k: +o[3], v: +o[4] || 0, ti: ti, el: o[6] == null ? 1 : +o[6], rot: r0, rot0: r0 };
+    }).sort(function (u, w) { return u.a - w.a; });
+    /* chaque anneau emporte sa BANDE ETROITE de l'image (14 % de son rayon de part et d'autre, sans deborder
+       a mi-chemin de ses voisins ; 6 % pour le dernier, sur l'eclairage du sol) : la photo de l'anneau tourne
+       vraiment, en perspective (ellipse -> cercle, rotation, cercle -> ellipse), l'eclairage du sol reste fixe */
+    sol.forEach(function (o, k) {
+      var l = k < sol.length - 1 ? 0.14 : 0.06;
+      o.rin = Math.max(o.a * (1 - l), k ? (sol[k - 1].a + o.a) / 2 : 0);
+      o.rout = Math.min(o.a * (1 + l), k < sol.length - 1 ? (o.a + sol[k + 1].a) / 2 : 1);
+    });
+    /* le GLOBE : meridiens et paralleles de la sphere, qui tourne comme la Terre autour de l'axe du noyau
+       ([meridiens, paralleles, inclinaison vers l'observateur (degres), roulis de l'axe (degres)]) */
+    var gl = p.globe && p.globe.length >= 4 ? p.globe : null;
+    var globe = gl ? { me: Math.max(0, Math.min(24, gl[0] | 0)), pa: Math.max(0, Math.min(9, gl[1] | 0)),
+      inc: (+gl[2] || 0) * Math.PI / 180, rou: (+gl[3] || 0) * Math.PI / 180 } : null;
     var fx = p.faisceau && p.faisceau.length >= 5 ? p.faisceau : null, grains = [];
     for (i = 0; fx && i < Math.max(0, Math.min(600, (fx[5] == null ? 200 : fx[5]) | 0)); i++) {
       var vv = (R() + R() - 1);
@@ -3172,9 +3199,9 @@
     for (i = 0; i < M * 3; i++) { cosT[i] = Math.cos(i * 6.283185307 / (M * 3)); sinT[i] = Math.sin(i * 6.283185307 / (M * 3)); }
     return { cv: cv, cosT: cosT, sinT: sinT, ctx: cv.getContext('2d'), p: p, M: M, K: K, brins: brins, pous: pous, sph: sph, c: c, cl: cl, co: co,
       lut: rampeHolo(c, cl, co), rc: new Float32Array(M * 3), lw2: new Float32Array(M * 3), rot: 0, temps: 0, S: 0, w: 0, ech: 1,
-      mesure: 0, acc: null, img: null, u32: null, points: 0, orb: orb, fx: fx, grains: grains,
+      mesure: 0, acc: null, img: null, u32: null, points: 0, orb: orb, fx: fx, grains: grains, sol: sol, globe: globe, globeA: 0,
       socle: p.socle && p.socle.length >= 4 ? p.socle : null, ondes: [], prochaine: { coeur: 1.2, sphere: 0, socle: 0.6 }, pic: 0,
-      s: { vit: 1, eclat: 0.9, ampl: 1, taille: 1, scintille: 0, torsion: 1, balaye: 0, ecoute: 0, voix: 0, micro: 0 } };
+      s: { vit: 1, eclat: 0.9, ampl: 1, taille: 1, scintille: 0, torsion: 1, balaye: 0, ecoute: 0, voix: 0, micro: 0, tour: HOLO_ETATS.repos.tour } };
   }
   /* un point de lumiere, reparti sur ses quatre pixels voisins (sous-pixel, sans flou) */
   function deposer(h, x, y, a) {
@@ -3216,9 +3243,13 @@
     h.w = W;
     /* l'allure de l'etat, rejointe en douceur (sauf une image fixe) */
     var e = HOLO_ETATS[etat] || HOLO_ETATS.repos, kk = fixe ? 1 : Math.min(1, dt * 2.5), cle;
-    for (cle in e) s[cle] += (e[cle] - s[cle]) * kk;
+    for (cle in e) if (cle !== 'tour') s[cle] += (e[cle] - s[cle]) * kk;
     s.voix += ((voix || 0) - s.voix) * (fixe ? 1 : Math.min(1, dt * 14));
     s.micro += ((micro || 0) - s.micro) * (fixe ? 1 : Math.min(1, dt * 8));
+    /* l'allure des rotations : lente a rejoindre (acceleration et ralenti visibles) ; la voix la releve */
+    s.tour += (e.tour * (1 + 0.7 * s.voix + 0.25 * s.micro) - s.tour) * (fixe ? 1 : Math.min(1, dt * TOUR_LISSAGE));
+    var vt = 1.8 * s.tour;
+    h.globeA += dt * 0.42 * vt;
     h.temps += dt;
     h.rot += dt * 0.35 * s.vit;
     var T = h.temps, cx = p.centre[0] * S, cy = p.centre[1] * S, i, j, q, b;
@@ -3275,19 +3306,50 @@
     }
     /* la sphere du noyau : des points qui tournent, plus vifs devant ; elle s'allume avec la voix */
     var rN = Ra * ((p.noyau || [])[0] || 0.19) * (1 + 0.08 * s.voix + 0.04 * s.micro), ecN = el * (1 + 1.3 * s.voix + 0.5 * s.micro);
-    var cr = Math.cos(h.rot * 0.8), sr = Math.sin(h.rot * 0.8), ci = 0.93, si = 0.37;
+    /* sur photo, le globe : tous ses points tournent autour de l'axe du noyau (incline, roule) */
+    var GB = h.globe, aG = GB ? h.globeA : h.rot * 0.8, cr = Math.cos(aG), sr = Math.sin(aG);
+    var ci = GB ? Math.cos(GB.inc) : 0.93, si = GB ? Math.sin(GB.inc) : 0.37, co2 = GB ? Math.cos(GB.rou) : 1, so2 = GB ? Math.sin(GB.rou) : 0;
     for (i = 0; i < h.sph.length; i++) {
       var v = h.sph[i], x = v[0] * cr + v[2] * sr, z = -v[0] * sr + v[2] * cr, y2 = v[1] * ci - z * si, z2 = v[1] * si + z * ci;
       var sc2 = s.scintille ? 0.6 + 0.8 * Math.max(0, Math.sin(T * 9 + v[3] * 40)) : 1;
-      deposer(h, cx + x * rN, cy + y2 * rN, (0.12 + 0.3 * (z2 + 1)) * kr * ecN * sc2 * (p.photo ? 2.2 : 1));
+      deposer(h, cx + (x * co2 - y2 * so2) * rN, cy + (x * so2 + y2 * co2) * rN, (0.12 + 0.3 * (z2 + 1)) * kr * ecN * sc2 * (p.photo ? 2.2 : 1));
+    }
+    if (GB) {
+      /* les meridiens (le premier plus vif : on le voit passer) et les paralleles, devant vifs, derriere a peine */
+      var rG = Ra * 0.985, pasG = 2.2 * d / Math.max(rG, 1), nG = Math.max(8, Math.round(Math.PI / pasG)), fG = kr * el * (1 + 0.6 * s.voix);
+      var globePt = function (cl2, sl, cf, sf, a2) {
+        var x0 = cl2 * sf, y0 = sl, z0 = cl2 * cf;
+        var x1 = x0 * cr + z0 * sr, z1 = -x0 * sr + z0 * cr, y3 = y0 * ci - z1 * si, z3 = y0 * si + z1 * ci;
+        var gx2 = cx + (x1 * co2 - y3 * so2) * rG, gy2 = cy + (x1 * so2 + y3 * co2) * rG, ga2 = a2 * (z3 > 0 ? 0.3 + 0.9 * z3 : 0.1 + 0.06 * z3) * fG;
+        deposer(h, gx2, gy2, ga2);
+        if (z3 > 0) { deposer(h, gx2 + 0.8 * d, gy2, ga2 * 0.55); deposer(h, gx2, gy2 + 0.8 * d, ga2 * 0.55); }
+      };
+      for (q = 0; q < GB.me; q++) {
+        var fM = q * 6.2832 / GB.me, cfM = Math.cos(fM), sfM = Math.sin(fM), aM = q === 0 ? 2.6 : 1.8;
+        for (j = 1; j < nG; j++) { var lM = -1.5708 + j * Math.PI / nG; globePt(Math.cos(lM), Math.sin(lM), cfM, sfM, aM); }
+      }
+      for (q = 1; q <= GB.pa; q++) {
+        var lP = -1.5708 + q * Math.PI / (GB.pa + 1), clP = Math.cos(lP), slP = Math.sin(lP), nP = Math.max(8, Math.round(6.2832 * clP / pasG));
+        for (j = 0; j < nP; j++) { var fP = j * 6.2832 / nP; globePt(clP, slP, Math.cos(fP), Math.sin(fP), 0.9); }
+      }
     }
     /* les cometes des orbites : une tete vive et sa trainee sur l'anneau ; derriere la sphere, a peine */
     var Rs = p.rayon * S;
     for (q = 0; q < h.orb.length; q++) {
       var ob = h.orb[q], oa = ob.a * S, obb = ob.b * S * (1 + 0.12 * s.ecoute + 0.35 * s.micro), ocx = ob.cx * S, ocy = ob.cy * S;
       var cA = Math.cos(ob.ang), sA = Math.sin(ob.ang), vo = ob.el * el * kr * (1 + 0.5 * s.voix);
-      ob.rot += dt * ob.v * s.vit * (1 + 0.6 * s.voix);
+      ob.rot += dt * ob.v * (p.photo ? vt : s.vit * (1 + 0.6 * s.voix));
       var pasA = 3.2 * d / Math.max(oa, 1);
+      /* les tirets de l'anneau, emportes dans son sens : on le voit tourner */
+      for (j = 0; j < ob.ti.length; j++) {
+        var tdb = ob.ti[j][0] + ob.rot * 0.8, nTi = Math.max(2, Math.round(ob.ti[j][1] / (pasA * 0.7)));
+        for (i = 0; i <= nTi; i++) {
+          var tq = tdb + i * ob.ti[j][1] / nTi, cq = Math.cos(tq), sq = Math.sin(tq), bq = Math.min(1, Math.min(i, nTi - i) / 3 + 0.25);
+          var qx = ocx + oa * cq * cA - obb * sq * sA, qy = ocy + oa * cq * sA + obb * sq * cA, fq = 2.2 * bq;
+          if (sq < 0 && (qx - cx) * (qx - cx) + (qy - cy) * (qy - cy) < Rs * Rs) fq *= 0.18;
+          deposer(h, qx, qy, fq * vo); deposer(h, qx, qy - 0.9 * d, fq * vo * 0.6); deposer(h, qx, qy + 0.9 * d, fq * vo * 0.6);
+        }
+      }
       for (j = 0; j < ob.ph.length; j++) {
         var t0 = ob.ph[j] + ob.rot, sens = ob.v < 0 ? -1 : 1;
         for (i = 0; i < 46; i++) {
@@ -3297,6 +3359,19 @@
           if (st2 < 0 && (ex - cx) * (ex - cx) + (ey - cy) * (ey - cy) < Rs * Rs) fo *= 0.18;
           deposer(h, ex, ey, fo * vo);
           if (i < 3) { deposer(h, ex, ey - d, fo * vo * 0.5); deposer(h, ex, ey + d, fo * vo * 0.5); }
+        }
+      }
+    }
+    /* les anneaux du sol : leurs tirets tournent (chacun son sens) ; devant plus vifs, derriere plus sombres */
+    for (q = 0; q < h.sol.length; q++) {
+      var sl2 = h.sol[q], sa2 = sl2.a * S, sb2 = sa2 * sl2.k, sx2 = sl2.cx * S, sy2 = sl2.cy * S, fS = sl2.el * el * kr * (1 + 0.5 * s.voix);
+      sl2.rot += dt * sl2.v * vt;
+      var pasS = 2.4 * d / Math.max(sa2, 1);
+      for (j = 0; j < sl2.ti.length; j++) {
+        var t1 = sl2.ti[j][0] + sl2.rot, nS = Math.max(2, Math.round(sl2.ti[j][1] / pasS));
+        for (i = 0; i <= nS; i++) {
+          var tS = t1 + i * sl2.ti[j][1] / nS, sS = Math.sin(tS), bS = Math.min(1, Math.min(i, nS - i) / 3 + 0.25);
+          deposer(h, sx2 + sa2 * Math.cos(tS), sy2 + sb2 * sS, (sS > 0 ? 1.7 : 0.8) * bS * fS);
         }
       }
     }
@@ -3341,6 +3416,8 @@
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, S, S);
     }
+    /* le SOL qui tourne : sous les points, la photo du sol redessinee bande par bande */
+    if (h.sol.length && h.photoImg && !fixe) solTournant(h, S);
     /* par-dessus, en lumiere additive : la lueur du centre, les cercles d'interface, le disque du noyau */
     ctx.globalCompositeOperation = 'lighter';
     var lw = Math.max(1, d), kp = p.photo ? 0.45 : 1;
@@ -3373,6 +3450,58 @@
     }
     if (p.photo) dessinerSpherePhoto(h, dt, T, cx, cy, Ra, el, lw, fixe);
     ctx.globalCompositeOperation = 'source-over';
+  }
+  /* LE SOL QUI TOURNE (sphere sur photo) : l'image du sol est masquee sur l'<img> (ellipse du dernier anneau) et
+     redessinee ici -- le centre, le pied du faisceau (bande verticale, moitie arriere) et les bords fixes, chaque
+     bande d'anneau tournee de son angle dans son sens ; compose a part, puis pose SOUS les points (destination-over) */
+  function solTournant(h, S) {
+    var img = h.photoImg, sol = h.sol, i;
+    if (!img.complete || !img.naturalWidth || !G.document) return;
+    var ext = sol[sol.length - 1], X = sol[0].cx * S;
+    var bx = Math.max(0, Math.floor((ext.cx - ext.rout) * S) - 2), bw = Math.min(S, Math.ceil((ext.cx + ext.rout) * S) + 2) - bx;
+    var by = Math.max(0, Math.floor((ext.cy - ext.rout * ext.k) * S) - 2), bh = Math.min(S, Math.ceil((ext.cy + ext.rout * ext.k) * S) + 2) - by;
+    if (bw <= 0 || bh <= 0) return;
+    if (!h.solCv) h.solCv = G.document.createElement('canvas');
+    var oc = h.solCv;
+    if (oc.width !== bw || oc.height !== bh) { oc.width = bw; oc.height = bh; }
+    var o2 = oc.getContext('2d');
+    if (!o2) return;
+    o2.setTransform(1, 0, 0, 1, 0, 0);
+    o2.clearRect(0, 0, bw, bh);
+    var fx = h.fx ? Math.max(h.fx[4], 0.02) * S * 1.6 : 0.03 * S;
+    var ell = function (c, o, r, sens) { c.ellipse(o.cx * S, o.cy * S, r * S, r * o.k * S, 0, 0, 6.2832, sens); };
+    /* le fixe : toute l'ellipse du sol (le centre, les jointures, le pied du faisceau) */
+    o2.save();
+    o2.setTransform(1, 0, 0, 1, -bx, -by);
+    o2.beginPath(); ell(o2, ext, ext.rout, false); o2.clip();
+    o2.drawImage(img, 0, 0, S, S);
+    o2.restore();
+    for (i = 0; i < sol.length; i++) {
+      var o = sol[i], th = o.rot - o.rot0, ox = o.cx * S, oy = o.cy * S;
+      o2.save();
+      o2.setTransform(1, 0, 0, 1, -bx, -by);
+      /* la bande (anneau d'ellipse), privee de la bande du faisceau sur la moitie arriere */
+      o2.beginPath(); ell(o2, o, o.rout, false); o2.moveTo(ox + o.rin * S, oy); ell(o2, o, o.rin, true); o2.clip();
+      o2.beginPath(); o2.rect(0, 0, S, S); o2.rect(X - fx, 0, 2 * fx, oy); o2.clip('evenodd');
+      /* le fixe dessous s'efface : la bande tournee le remplace */
+      o2.clearRect(0, 0, S, S);
+      o2.translate(ox, oy); o2.scale(1, o.k); o2.rotate(th); o2.scale(1, 1 / o.k); o2.translate(-ox, -oy);
+      o2.drawImage(img, 0, 0, S, S);
+      o2.restore();
+    }
+    var ctx = h.ctx;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'destination-over';
+    ctx.drawImage(oc, bx, by);
+    ctx.restore();
+    /* l'<img> s'efface sur l'ellipse du sol, une fois (le canevas la porte desormais) */
+    if (!h.masque) {
+      h.masque = true;
+      var m = 'radial-gradient(ellipse ' + (ext.rout * 100).toFixed(3) + '% ' + (ext.rout * ext.k * 100).toFixed(3) + '% at ' +
+        (ext.cx * 100).toFixed(3) + '% ' + (ext.cy * 100).toFixed(3) + '%, transparent 99.5%, #000 100%)';
+      img.style.webkitMaskImage = m; img.style.maskImage = m;
+    }
   }
   /* la sphere sur photo, par-dessus en lumiere additive : le coeur, les ondes (coeur, surface, socle), le balayage */
   function dessinerSpherePhoto(h, dt, T, cx, cy, Ra, el, lw, fixe) {
@@ -3554,6 +3683,8 @@
           var hp = null;
           try { hp = JSON.parse(c.hcv.getAttribute('data-holo') || 'null'); } catch (e) { hp = null; }
           c.hg = preparerHolo(c.hcv, hp);
+          /* la photo elle-meme : le sol qui tourne la redessine */
+          if (hp && hp.photo && c.img) c.hg.photoImg = c.img;
           /* l'anneau calcule remplace son image fixe ; une sphere sur photo (`photo`) l'anime par-dessus */
           c.cadre.parentNode.setAttribute('data-holo-vivant', hp && hp.photo ? 'photo' : 'cache');
         }
