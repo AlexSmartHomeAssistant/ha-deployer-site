@@ -1388,10 +1388,51 @@
       };
       /* le trou noir DECENTRE, a droite sous le HUD (jamais derriere ses textes), son disque incline
          (une scene moins symetrique ; le monolithe en masque le bord gauche) */
+      /* A GAUCHE, sous le HUD : le voyage -- une geante gazeuse a anneaux (eclairee par le disque du
+         trou noir, a droite), un passage sphérique pres d'elle (une bulle qui deforme les etoiles) et,
+         plus bas, une station en anneau qui tourne lentement sur elle-meme, vue de biais. Dessins
+         originaux : aucune forme recopiee. */
+      defs += k.rg('planete', ' cx=".72" cy=".38" r=".85"', [[0, '#f3e2b4'], [.45, '#cdb27a'], [.8, '#6e5a36'], [1, '#2a2116']]) +
+        k.rg('passage', ' cx=".42" cy=".38" r=".7"', [[0, '#eaf6ff', .95], [.35, '#9cc4e6', .55], [.75, '#3a5f86', .35], [1, '#0b1626', 0]]);
+      var anneau = function (moitie) {
+        /* l'anneau en deux moities : celle de derriere (haut) passe sous la planete, l'autre devant */
+        var d = moitie ? 'M-62 0A62 12 0 0 0 62 0' : 'M-62 0A62 12 0 0 1 62 0';
+        return chemin(d, { fill: 'none', stroke: '#e9d6a6', 'stroke-width': 5, 'stroke-opacity': moitie ? '.8' : '.45' }) +
+          chemin(d.replace(/62/g, '52').replace(/12/g, '10'), { fill: 'none', stroke: '#b89a63', 'stroke-width': 2.4, 'stroke-opacity': moitie ? '.75' : '.4' });
+      };
+      var bandes = '';
+      [-12, -4, 5, 13].forEach(function (y, n) {
+        bandes += ellipse(0, y, 27, 2 + (n % 2), { fill: '#8a6f45', 'fill-opacity': '.28' });
+      });
+      var planete = g({ transform: 'translate(66 128) rotate(-16)' },
+        anneau(false) + cercle(0, 0, 28, { fill: u('planete') }) +
+        g({ 'clip-path': u('clipplanete') }, bandes) +
+        /* l'ombre de l'anneau sur la planete */
+        ellipse(0, 4, 28, 3, { fill: '#000', 'fill-opacity': '.22' }) + anneau(true));
+      defs += k.clip('clipplanete', '<circle cx="0" cy="0" r="28"/>');
+      var passage = g({ transform: 'translate(136 88)' },
+        cercle(0, 0, 13, { fill: '#000', 'fill-opacity': '.55' }) +
+        cercle(0, 0, 11, { fill: u('passage') }) +
+        cercle(0, 0, 11.5, { fill: 'none', stroke: '#cfe6ff', 'stroke-width': .8, 'stroke-opacity': '.7' }) +
+        g({ 'class': 'av-actif' }, cercle(0, 0, 17, { fill: 'none', stroke: '#9cc4e6', 'stroke-width': 1, 'stroke-opacity': '.5', 'class': 'tars-passage' })));
+      var roue = '';
+      for (i = 0; i < 12; i++) {
+        var a = i * Math.PI / 6;
+        roue += g({ transform: 'rotate(' + (i * 30) + ')' },
+          rect(-4.2, -33, 8.4, 6, { rx: 1, fill: i % 3 ? '#b7bec5' : '#d9dee2', stroke: '#2a2f34', 'stroke-width': .7 }));
+        if (i % 3 === 0) roue += ligne(0, 0, 27 * Math.cos(a), 27 * Math.sin(a), { stroke: '#7c858e', 'stroke-width': 1.2 });
+      }
+      roue = cercle(0, 0, 29, { fill: 'none', stroke: '#7c858e', 'stroke-width': 1.6 }) + roue +
+        cercle(0, 0, 5, { fill: '#c9cfd5', stroke: '#2a2f34', 'stroke-width': .8 });
+      var station = g({ transform: 'translate(56 300) rotate(-22) scale(1.25 .58)' },
+        g({ 'class': 'tars-station' }, roue)) +
+        /* le soleil lointain qu'elle accroche : un reflet qui palpite */
+        cercle(74, 285, 1.8, { fill: '#fff6e0', 'class': 'tars-feu' });
       var fond = rect(0, 0, 400, 400, { fill: u('fond') }) + etoiles(R, 70, 0, 0, 400, 400, '#fff6e0', 1) +
         g({ transform: 'translate(100 56) rotate(-17 200 132)' }, gargantua +
           g({ 'class': 'av-repos' }, flux(4, '.6')) +
-          g({ 'class': 'av-actif' }, flux(.9, '.9') + cercle(200, 132, 160, { fill: JA, 'fill-opacity': '.07' })));
+          g({ 'class': 'av-actif' }, flux(.9, '.9') + cercle(200, 132, 160, { fill: JA, 'fill-opacity': '.07' }))) +
+        planete + passage + station;
       /* le monolithe : quatre blocs articules */
       var blocs = '';
       for (i = 0; i < 4; i++) {
@@ -1422,7 +1463,15 @@
         S.PR + '.tars-b0,' + S.PR + '.tars-b2{animation:tars-calc 1s steps(1,end) infinite}',
         S.PR + '.tars-b1,' + S.PR + '.tars-b3{animation:tars-calc 1s steps(1,end) infinite;animation-delay:-.5s}',
         '@keyframes tars-calc{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}',
-        S.L + '.tars-b0{transform:translateX(-5px)}', S.L + '.tars-b3{transform:translateX(5px)}'
+        S.L + '.tars-b0{transform:translateX(-5px)}', S.L + '.tars-b3{transform:translateX(5px)}',
+        /* la station tourne sur elle-meme (un tour en 48 s), plus vite quand TARS reflechit */
+        '.tars-station{transform-box:view-box;transform-origin:0 0;animation:tars-station 48s linear infinite}',
+        S.PR + '.tars-station{animation-duration:16s}',
+        '@keyframes tars-station{to{transform:rotate(360deg)}}',
+        '.tars-feu{animation:tars-feu 3.2s ease-in-out infinite}',
+        '@keyframes tars-feu{0%,100%{opacity:.25}50%{opacity:1}}',
+        '.tars-passage{transform-box:fill-box;transform-origin:center;animation:tars-passage 2.4s ease-out infinite}',
+        '@keyframes tars-passage{0%{transform:scale(.7);opacity:1}100%{transform:scale(1.5);opacity:0}}'
       ].join('\n');
     }
   };
