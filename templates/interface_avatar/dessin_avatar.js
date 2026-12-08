@@ -1446,14 +1446,71 @@
     return s;
   }
 
+  /* L'ATELIER HOLOGRAPHIQUE (sous le portrait de J.A.R.V.I.S. : la sphere de l'image du client) : une salle de
+     travail nuit, bleue -- sol en grille fuyante sous le socle, grands cadrans d'interface qui tournent derriere
+     la sphere (graduations, arcs, balayage radar), colonnes de releves qui clignotent sur les cotes, nid
+     d'abeilles a peine visible, poussieres de lumiere. En activite : cadrans plus vifs et plus rapides, balayage
+     plus net. Centre des cadrans = la sphere du portrait (0,391 de l'image a l'echelle 0,88 : 186 px), sol a
+     l'horizon du socle. Dessin ORIGINAL : aucun embleme, aucun mot. */
+  function atelierHolo(k) {
+    var R = k.R, u = k.u, i, B = '#2A8CFF', C = '#5AD3FF', CX = 200, CY2 = 186;
+    var defs = fondPlein(k, [[0, '#0b2038'], [.55, '#05101e'], [1, '#01050b']]) +
+      k.motif('ruche', 24, 41.6, '<path d="M12 0L24 6.9V20.8L12 27.7L0 20.8V6.9ZM12 27.7V41.6" fill="none" stroke="' + B + '" stroke-width=".6"/>');
+    /* les cadrans : graduations (longues tous les 30 degres), arcs coupes, crochets */
+    function graduations(r, n, long) {
+      var d = '';
+      for (var j = 0; j < n; j++) {
+        var a = j * 2 * Math.PI / n, l = j % (n / 12) === 0 ? long : long * 0.4;
+        d += 'M' + pt(r * Math.cos(a), r * Math.sin(a)) + 'L' + pt((r - l) * Math.cos(a), (r - l) * Math.sin(a));
+      }
+      return chemin(d, { stroke: C, 'stroke-width': .8, fill: 'none' });
+    }
+    function arcs(r, l, w, op) {
+      var d = '';
+      l.forEach(function (x) { d += arcD(0, 0, r, x[0], x[1]); });
+      return chemin(d, { fill: 'none', stroke: C, 'stroke-width': w, 'stroke-opacity': op, 'stroke-linecap': 'round' });
+    }
+    var cadran1 = g({ opacity: '.32' }, graduations(152, 72, 9) + cercle(0, 0, 152, { fill: 'none', stroke: B, 'stroke-width': .6 }));
+    var cadran2 = arcs(132, [[-20, 32], [70, 118], [160, 212], [250, 298]], 2.2, '.3') + arcs(126, [[0, 360]], .5, '.18');
+    var cadran3 = arcs(174, [[-60, -20], [-14, -8], [40, 95], [120, 128], [200, 262]], 1.2, '.22');
+    for (i = 0; i < 4; i++) cadran3 += g({ transform: 'rotate(' + (i * 90 + 45) + ')' }, chemin('M168 -6L176 0L168 6', { fill: 'none', stroke: C, 'stroke-opacity': '.35', 'stroke-width': 1 }));
+    /* le balayage radar : un rayon vif et sa trainee de rayons qui s'eteignent */
+    var balai = '';
+    for (i = 0; i < 14; i++) {
+      var ab = -i * 0.035;
+      balai += ligne(0, 0, 170 * Math.cos(ab), 170 * Math.sin(ab), { stroke: C, 'stroke-width': i ? 1.4 : 1.2, 'stroke-opacity': f(i ? 0.22 * Math.pow(1 - i / 14, 2) : 0.7) });
+    }
+    function cadrans(v, op) {
+      return g({ transform: 'translate(' + CX + ' ' + CY2 + ')', opacity: op },
+        tourne(0, 0, 90 / v, cadran1) + tourne(0, 0, 40 / v, cadran2, true) + tourne(0, 0, 120 / v, cadran3) +
+        g({ opacity: '.6' }, tourne(0, 0, 9 / v, balai)));
+    }
+    /* les colonnes de releves : des barres de longueurs tirees au sort, chacune a son rythme */
+    function releves(x0, sens) {
+      var s2 = '';
+      for (var j = 0; j < 16; j++) {
+        var y = 112 + j * 11, l = 8 + R() * 30;
+        s2 += rect(sens > 0 ? x0 : x0 - l, y, l, 2.2, { fill: j % 5 === 0 ? C : B, 'class': 'av-pulse',
+          style: '--d:' + (1.2 + R() * 2.6).toFixed(1) + 's;animation-delay:-' + (R() * 3).toFixed(1) + 's;--o0:.12;--o1:.55' });
+      }
+      return s2 + rect(sens > 0 ? x0 - 5 : x0 + 3, 108, 2, 180, { fill: C, 'fill-opacity': '.25' });
+    }
+    var sol = solGrille(318, B, '.13', 5, 58);
+    var fond = rect(0, 0, 400, 400, { fill: u('fond') }) +
+      rect(0, 0, 400, 300, { fill: u('ruche'), opacity: '.07' }) + sol +
+      cadrans(1, '1') + releves(20, 1) + releves(380, -1) + poussieres(R, 20, C, 0.9) +
+      g({ 'class': 'av-actif' }, cadrans(3, '.9') + rect(0, 0, 400, 400, { fill: B, 'fill-opacity': '.05' }));
+    return { defs: defs, fond: fond };
+  }
+
   /* --------------------------------------------------------------- JARVIS */
   DESSINS.jarvis = {
     dessin: function (k) {
       var R = k.R, u = k.u, i;
-      /* sous le portrait (l'anneau de rubans turquoise), un fond noir a peine teinte, sans grille ni or */
-      var TU = '#2FC4BA';
-      var defs =
-        fondPlein(k, k.portrait ? [[0, '#06181a'], [.55, '#020809'], [1, '#000202']] : [[0, '#12161f'], [.55, '#070a10'], [1, '#020305']]) +
+      /* sous un portrait (la sphere de l'image du client), l'atelier holographique ; le personnage dessine reste
+         dessous, pour un portrait absent */
+      var at = k.portrait ? atelierHolo(k) : null;
+      var defs = (at ? at.defs : fondPlein(k, [[0, '#12161f'], [.55, '#070a10'], [1, '#020305']])) +
         k.rg('coeur', '', [[0, '#ffffff', .95], [.25, '#ffe9b8', .7], [.6, JA, .25], [1, JA, 0]]) +
         k.rg('bleu', '', [[0, '#dff4ff', .6], [.5, CY, .18], [1, CY, 0]]);
       /* grille holographique doree : sol et voute en fil de fer */
@@ -1469,14 +1526,9 @@
           { fill: 'none', stroke: JA, 'stroke-opacity': '.3' });
       }
       arc += chemin('M0 -96L83 48L-83 48Z', { fill: 'none', stroke: JA, 'stroke-opacity': '.22' });
-      /* centre du reacteur : celui de la sphere du portrait (0,47 de l'image a l'echelle 0,86, dy -0,01 : 214 px),
-         celui de l'hologramme dessine sinon */
-      var CA = k.portrait ? 214 : 180;
-      /* sous un portrait (la sphere vivante), le reacteur du fond se retire : rien ne lui fait concurrence */
-      if (k.portrait) { arc = ''; grille = ''; }
-      var fond = rect(0, 0, 400, 400, { fill: u('fond') }) + grille +
-        g({ transform: 'translate(200 ' + CA + ')' }, tourne(0, 0, 60, arc)) + (k.portrait ? poussieres(R, 10, TU, 0.7) : poussieres(R, 26, JA, 1.2)) +
-        g({ 'class': 'av-actif' }, g({ transform: 'translate(200 ' + CA + ')' }, tourne(0, 0, 8, arc, true)) + rect(0, 0, 400, 400, { fill: k.portrait ? TU : JA, 'fill-opacity': '.05' }));
+      var fond = at ? at.fond : rect(0, 0, 400, 400, { fill: u('fond') }) + grille +
+        g({ transform: 'translate(200 180)' }, tourne(0, 0, 60, arc)) + poussieres(R, 26, JA, 1.2) +
+        g({ 'class': 'av-actif' }, g({ transform: 'translate(200 180)' }, tourne(0, 0, 8, arc, true)) + rect(0, 0, 400, 400, { fill: JA, 'fill-opacity': '.05' }));
       /* anneaux orbitaux : chacun incline, tourne dans son plan */
       function anneaux(vit) {
         var s = '';
@@ -1831,10 +1883,10 @@
         + 'transform:translateY(var(--pdy,0%)) scale(var(--pech,1))}',
       '.av-portrait[data-ko]{display:none}',
       /* l'HOLOGRAMME VIVANT (`portrait.holo`) : un canevas sur tout le cadre ; des qu'il tourne, l'image fixe
-         (la meme sphere a l'instant zero) s'efface sous lui */
+         (la meme sphere a l'instant zero) s'efface sous lui ; une sphere sur PHOTO (`photo`) garde son image */
       '.av-holo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;'
         + 'filter:drop-shadow(0 0 3px var(--av-lueur-portrait,rgba(0,0,0,0)))}',
-      '.av-portrait[data-holo-vivant] .av-portrait-in>img{opacity:0!important}',
+      '.av-portrait[data-holo-vivant="cache"] .av-portrait-in>img{opacity:0!important}',
       /* un cadre CARRE, cale en bas : l'image, ses reflets et sa bouche y partagent le meme repere */
       '.av-portrait-in{position:absolute;left:0;right:0;bottom:0;aspect-ratio:1/1;transform-origin:50% 72%;'
         + 'will-change:transform;animation:avc-psouffle 5.6s ease-in-out infinite}',
@@ -2982,12 +3034,23 @@
    * `holoImage` rend le meme anneau a un instant donne (le portrait fixe, la vignette).
    * Parametres : centre [x, y] et rayon (fractions du cadre), couleur / clair / coeur, graine, points (par ruban),
    * travers (rangees), poussiere ; brins [[largeur, ondulation (x rayon), torsions par tour, vitesse rad/s,
-   * eclat 0..1], ...] ; noyau [rayon (x anneau), points] ; cercles [rayon (x anneau), ...] (cercles d'interface). */
+   * eclat 0..1], ...] ; noyau [rayon (x anneau), points] ; cercles [rayon (x anneau), ...] (cercles d'interface).
+   *
+   * SPHERE SUR PHOTO (`photo: true`, J.A.R.V.I.S. depuis le 08/12/2026) : l'image du client reste visible (fond
+   * rendu transparent) et le canevas l'ANIME par-dessus, en lumiere additive, sur ses reperes RELEVES : centre et
+   * rayon = la sphere ; `noyau` [1, n] = des points qui tournent sur sa surface ; `orbites` [[cx, cy, a, b, angle
+   * (degres), vitesse rad/s, cometes, eclat], ...] = des cometes qui parcourent les anneaux (masquees derriere la
+   * sphere) ; `faisceau` [x, y haut, y bas, demi-largeur haut, demi-largeur bas, particules] = des grains qui
+   * montent du socle a la sphere ; `socle` [cx, cy, rayon, aplatissement] = des ondes qui s'ouvrent sur le socle.
+   * Etats : repos (cometes lentes, coeur qui respire, une onde du socle de temps en temps) ; ecoute (des ondes
+   * sortent de la sphere avec la voix entendue `--micro`, les anneaux s'ouvrent) ; reflexion (tout accelere, une
+   * ligne de balayage parcourt la sphere de haut en bas, la surface scintille) ; parole (le coeur s'allume et
+   * lance des ondes sur les accents de `--bouche`, le faisceau monte plus vite et plus vif). */
   var HOLO_ETATS = {
-    repos: { vit: 1, eclat: 0.9, ampl: 1, taille: 1, scintille: 0, torsion: 1 },
-    listening: { vit: 1.3, eclat: 1, ampl: 1.2, taille: 1.03, scintille: 0, torsion: 1.1 },
-    processing: { vit: 2.8, eclat: 0.95, ampl: 0.85, taille: 0.97, scintille: 1, torsion: 2.4 },
-    speaking: { vit: 1.5, eclat: 1, ampl: 1.12, taille: 1, scintille: 0, torsion: 1.3 }
+    repos: { vit: 1, eclat: 0.9, ampl: 1, taille: 1, scintille: 0, torsion: 1, balaye: 0, ecoute: 0 },
+    listening: { vit: 1.3, eclat: 1, ampl: 1.2, taille: 1.03, scintille: 0, torsion: 1.1, balaye: 0, ecoute: 1 },
+    processing: { vit: 2.8, eclat: 0.95, ampl: 0.85, taille: 0.97, scintille: 1, torsion: 2.4, balaye: 1, ecoute: 0 },
+    speaking: { vit: 1.5, eclat: 1, ampl: 1.12, taille: 1, scintille: 0, torsion: 1.3, balaye: 0, ecoute: 0 }
   };
   var HOLO_DEFAUT = {
     centre: [0.5, 0.5], rayon: 0.36, couleur: '#178F88', clair: '#6FD8CF', coeur: '#D6FFFA', graine: 11,
@@ -3043,13 +3106,26 @@
       sph.push([r * Math.cos(th), z, r * Math.sin(th), R()]);
     }
     var c = rvb(p.couleur), cl = rvb(p.clair), co = rvb(p.coeur);
+    /* la sphere sur photo : cometes des orbites, grains du faisceau */
+    var orb = (p.orbites || []).slice(0, 10).map(function (o) {
+      var nc = Math.max(0, Math.min(6, o[6] | 0)), ph = [];
+      for (j = 0; j < nc; j++) ph.push(j * 6.2832 / nc + (R() - 0.5) * 0.9);
+      return { cx: +o[0], cy: +o[1], a: +o[2], b: +o[3], ang: (+o[4] || 0) * Math.PI / 180, v: +o[5] || 0, ph: ph,
+        el: o[7] == null ? 1 : +o[7], rot: R() * 6.2832 };
+    });
+    var fx = p.faisceau && p.faisceau.length >= 5 ? p.faisceau : null, grains = [];
+    for (i = 0; fx && i < Math.max(0, Math.min(600, (fx[5] == null ? 200 : fx[5]) | 0)); i++) {
+      var vv = (R() + R() - 1);
+      grains.push([R(), vv, 0.07 + R() * 0.12, 0.4 + R() * 0.6, R() * 6.2832]);
+    }
     /* les sinus et cosinus des pas du tour (les harmoniques sont entieres : un pas k fois plus loin dans la table) */
     var cosT = new Float32Array(M * 3), sinT = new Float32Array(M * 3);
     for (i = 0; i < M * 3; i++) { cosT[i] = Math.cos(i * 6.283185307 / (M * 3)); sinT[i] = Math.sin(i * 6.283185307 / (M * 3)); }
     return { cv: cv, cosT: cosT, sinT: sinT, ctx: cv.getContext('2d'), p: p, M: M, K: K, brins: brins, pous: pous, sph: sph, c: c, cl: cl, co: co,
       lut: rampeHolo(c, cl, co), rc: new Float32Array(M * 3), lw2: new Float32Array(M * 3), rot: 0, temps: 0, S: 0, w: 0, ech: 1,
-      mesure: 0, acc: null, img: null, u32: null, points: 0,
-      s: { vit: 1, eclat: 0.9, ampl: 1, taille: 1, scintille: 0, torsion: 1, voix: 0, micro: 0 } };
+      mesure: 0, acc: null, img: null, u32: null, points: 0, orb: orb, fx: fx, grains: grains,
+      socle: p.socle && p.socle.length >= 4 ? p.socle : null, ondes: [], prochaine: { coeur: 1.2, sphere: 0, socle: 0.6 }, pic: 0,
+      s: { vit: 1, eclat: 0.9, ampl: 1, taille: 1, scintille: 0, torsion: 1, balaye: 0, ecoute: 0, voix: 0, micro: 0 } };
   }
   /* un point de lumiere, reparti sur ses quatre pixels voisins (sous-pixel, sans flou) */
   function deposer(h, x, y, a) {
@@ -3154,7 +3230,38 @@
     for (i = 0; i < h.sph.length; i++) {
       var v = h.sph[i], x = v[0] * cr + v[2] * sr, z = -v[0] * sr + v[2] * cr, y2 = v[1] * ci - z * si, z2 = v[1] * si + z * ci;
       var sc2 = s.scintille ? 0.6 + 0.8 * Math.max(0, Math.sin(T * 9 + v[3] * 40)) : 1;
-      deposer(h, cx + x * rN, cy + y2 * rN, (0.12 + 0.3 * (z2 + 1)) * kr * ecN * sc2);
+      deposer(h, cx + x * rN, cy + y2 * rN, (0.12 + 0.3 * (z2 + 1)) * kr * ecN * sc2 * (p.photo ? 2.2 : 1));
+    }
+    /* les cometes des orbites : une tete vive et sa trainee sur l'anneau ; derriere la sphere, a peine */
+    var Rs = p.rayon * S;
+    for (q = 0; q < h.orb.length; q++) {
+      var ob = h.orb[q], oa = ob.a * S, obb = ob.b * S * (1 + 0.12 * s.ecoute + 0.35 * s.micro), ocx = ob.cx * S, ocy = ob.cy * S;
+      var cA = Math.cos(ob.ang), sA = Math.sin(ob.ang), vo = ob.el * el * kr * (1 + 0.5 * s.voix);
+      ob.rot += dt * ob.v * s.vit * (1 + 0.6 * s.voix);
+      var pasA = 3.2 * d / Math.max(oa, 1);
+      for (j = 0; j < ob.ph.length; j++) {
+        var t0 = ob.ph[j] + ob.rot, sens = ob.v < 0 ? -1 : 1;
+        for (i = 0; i < 46; i++) {
+          var tt = t0 - sens * i * pasA, ct = Math.cos(tt), st2 = Math.sin(tt);
+          var ex = ocx + oa * ct * cA - obb * st2 * sA, ey = ocy + oa * ct * sA + obb * st2 * cA;
+          var fo = i === 0 ? 6 : 3.4 * Math.pow(1 - i / 46, 1.5);
+          if (st2 < 0 && (ex - cx) * (ex - cx) + (ey - cy) * (ey - cy) < Rs * Rs) fo *= 0.18;
+          deposer(h, ex, ey, fo * vo);
+          if (i < 3) { deposer(h, ex, ey - d, fo * vo * 0.5); deposer(h, ex, ey + d, fo * vo * 0.5); }
+        }
+      }
+    }
+    /* les grains du faisceau : ils montent du socle a la sphere, plus vite et plus vifs avec la voix */
+    if (h.fx) {
+      var F = h.fx, fxx = F[0] * S, yh = F[1] * S, yb = F[2] * S, lh = F[3] * S, lb = F[4] * S;
+      for (i = 0; i < h.grains.length; i++) {
+        var gr = h.grains[i];
+        gr[0] = (gr[0] + dt * gr[2] * s.vit * (1 + 1.4 * s.voix + 0.5 * s.micro)) % 1;
+        var uu = gr[0], hw = lb + (lh - lb) * Math.pow(uu, 1.6);
+        var gx = fxx + gr[1] * hw + 1.5 * d * Math.sin(T * 1.3 + gr[4]), gy = yb + (yh - yb) * uu;
+        var ga = 2.4 * Math.sin(Math.PI * uu) * gr[3] * kr * el * (0.75 + 0.9 * s.voix + 0.3 * s.micro);
+        deposer(h, gx, gy, ga); deposer(h, gx, gy + 1.2 * d, ga * 0.6); deposer(h, gx, gy + 2.4 * d, ga * 0.3);
+      }
     }
     /* le tampon -> l'ecran, par la rampe de couleurs ; il se vide en passant */
     var acc = h.acc, u32 = h.u32, lut = h.lut, n = S * S, a0, k3;
@@ -3187,10 +3294,10 @@
     }
     /* par-dessus, en lumiere additive : la lueur du centre, les cercles d'interface, le disque du noyau */
     ctx.globalCompositeOperation = 'lighter';
-    var lw = Math.max(1, d);
+    var lw = Math.max(1, d), kp = p.photo ? 0.45 : 1;
     var halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, Ra * 1.25);
-    halo.addColorStop(0, rgba(h.c, 0.16 * el));
-    halo.addColorStop(0.55, rgba(h.c, 0.07 * el));
+    halo.addColorStop(0, rgba(h.c, 0.16 * el * kp));
+    halo.addColorStop(0.55, rgba(h.c, 0.07 * el * kp));
     halo.addColorStop(1, rgba(h.c, 0));
     ctx.fillStyle = halo;
     ctx.fillRect(cx - Ra * 1.25, cy - Ra * 1.25, Ra * 2.5, Ra * 2.5);
@@ -3203,19 +3310,89 @@
     });
     if (h.sph.length) {
       var gd = ctx.createRadialGradient(cx, cy, 0, cx, cy, rN * 1.15);
-      gd.addColorStop(0, rgba(h.c, 0.07 * ecN));
-      gd.addColorStop(0.8, rgba(h.c, 0.13 * ecN));
-      gd.addColorStop(0.95, rgba(h.cl, 0.18 * ecN));
+      gd.addColorStop(0, rgba(h.c, 0.07 * ecN * kp));
+      gd.addColorStop(0.8, rgba(h.c, 0.13 * ecN * kp));
+      gd.addColorStop(0.95, rgba(h.cl, 0.18 * ecN * kp));
       gd.addColorStop(1, rgba(h.cl, 0));
       ctx.fillStyle = gd;
       ctx.fillRect(cx - rN * 1.15, cy - rN * 1.15, rN * 2.3, rN * 2.3);
       ctx.beginPath();
       ctx.arc(cx, cy, rN, 0, 6.2832);
-      ctx.strokeStyle = rgba(h.cl, 0.32 * ecN);
+      ctx.strokeStyle = rgba(h.cl, 0.32 * ecN * kp);
       ctx.lineWidth = lw * 1.2;
       ctx.stroke();
     }
+    if (p.photo) dessinerSpherePhoto(h, dt, T, cx, cy, Ra, el, lw, fixe);
     ctx.globalCompositeOperation = 'source-over';
+  }
+  /* la sphere sur photo, par-dessus en lumiere additive : le coeur, les ondes (coeur, surface, socle), le balayage */
+  function dessinerSpherePhoto(h, dt, T, cx, cy, Ra, el, lw, fixe) {
+    var ctx = h.ctx, s = h.s, S = h.S, pr = h.prochaine, i;
+    /* de nouvelles ondes : le coeur en parole (sur les accents de la voix) et de loin en loin au repos ; la surface
+       a l'ecoute (avec la voix entendue) ; le socle, regulierement, plus souvent quand l'avatar travaille */
+    if (!fixe) {
+      pr.coeur -= dt; pr.sphere -= dt; pr.socle -= dt;
+      var monte = s.voix - h.pic;
+      h.pic = Math.max(s.voix, h.pic - dt * 1.5);
+      /* un accent (la voix monte) au plus toutes les 0,3 s ; sans voix, une onde toutes les 3,2 s */
+      if ((monte > 0.12 && pr.coeur < 2.9) || pr.coeur <= 0) {
+        h.ondes.push({ g: 'coeur', t: 0, a: Math.min(1, 0.35 + s.voix) });
+        pr.coeur = 3.2;
+      }
+      if (s.ecoute > 0.5 && pr.sphere <= 0) { h.ondes.push({ g: 'sphere', t: 0, a: 0.4 + 0.9 * s.micro }); pr.sphere = 0.75; }
+      if (h.socle && pr.socle <= 0) { h.ondes.push({ g: 'socle', t: 0, a: 0.6 + 0.5 * s.voix }); pr.socle = 2.6 / (1 + 0.8 * s.balaye + 0.8 * s.voix); }
+      for (i = 0; i < h.ondes.length; i++) h.ondes[i].t += dt;
+      h.ondes = h.ondes.filter(function (o) { return o.t < (o.g === 'socle' ? 2.4 : 1.6); }).slice(-14);
+    }
+    /* le coeur : une etoile qui respire et s'allume avec la voix */
+    var rc = Ra * (0.16 + 0.05 * s.voix + 0.015 * Math.sin(T * 1.7)), ac = el * (0.55 + 0.9 * s.voix + 0.25 * s.micro);
+    var gc = ctx.createRadialGradient(cx, cy, 0, cx, cy, rc);
+    gc.addColorStop(0, rgba(h.co, Math.min(1, 0.85 * ac)));
+    gc.addColorStop(0.25, rgba(h.cl, 0.45 * ac));
+    gc.addColorStop(1, rgba(h.c, 0));
+    ctx.fillStyle = gc;
+    ctx.fillRect(cx - rc, cy - rc, rc * 2, rc * 2);
+    /* ses rayons en croix, plus longs avec la voix */
+    var lr = Ra * (0.35 + 0.5 * s.voix);
+    ctx.lineWidth = lw;
+    [[1, 0], [0, 1]].forEach(function (v) {
+      var gl = ctx.createLinearGradient(cx - v[0] * lr, cy - v[1] * lr, cx + v[0] * lr, cy + v[1] * lr);
+      gl.addColorStop(0, rgba(h.cl, 0)); gl.addColorStop(0.5, rgba(h.co, 0.5 * ac)); gl.addColorStop(1, rgba(h.cl, 0));
+      ctx.strokeStyle = gl;
+      ctx.beginPath(); ctx.moveTo(cx - v[0] * lr, cy - v[1] * lr); ctx.lineTo(cx + v[0] * lr, cy + v[1] * lr); ctx.stroke();
+    });
+    /* les ondes */
+    var so = h.socle;
+    for (i = 0; i < h.ondes.length; i++) {
+      var o = h.ondes[i], k, r, al;
+      if (o.g === 'socle') {
+        k = o.t / 2.4; r = so[2] * S * (0.15 + 1.05 * k); al = o.a * (1 - k) * (1 - k) * el;
+        ctx.beginPath(); ctx.ellipse(so[0] * S, so[1] * S, r, r * so[3], 0, 0, 6.2832);
+        ctx.strokeStyle = rgba(h.cl, 0.55 * al); ctx.lineWidth = lw * 1.4; ctx.stroke();
+        continue;
+      }
+      k = o.t / 1.6;
+      r = o.g === 'coeur' ? Ra * (0.12 + 0.95 * k) : Ra * (1.02 + 0.45 * k);
+      al = o.a * (1 - k) * (1 - k) * el;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.2832);
+      ctx.strokeStyle = rgba(o.g === 'coeur' ? h.cl : h.c, (o.g === 'coeur' ? 0.5 : 0.65) * al);
+      ctx.lineWidth = lw * (o.g === 'coeur' ? 1.2 : 2); ctx.stroke();
+    }
+    /* reflexion : une ligne de balayage (un parallele en perspective) parcourt la sphere de haut en bas */
+    if (s.balaye > 0.02) {
+      var yy = Math.sin(T * 2.1) * Ra * 0.9, aa = Math.sqrt(Math.max(0, Ra * Ra - yy * yy)), bb = aa * 0.22;
+      ctx.beginPath(); ctx.ellipse(cx, cy + yy, Math.max(1, aa), Math.max(1, bb), 0, 0, 6.2832);
+      ctx.strokeStyle = rgba(h.co, 0.55 * s.balaye * el); ctx.lineWidth = lw * 1.5; ctx.stroke();
+      ctx.strokeStyle = rgba(h.c, 0.18 * s.balaye * el); ctx.lineWidth = lw * 7; ctx.stroke();
+    }
+    /* le point du socle, qui respire avec le faisceau */
+    if (so) {
+      var rb = so[2] * S * (0.18 + 0.04 * s.voix + 0.02 * Math.sin(T * 2.3)), ab = el * (0.45 + 0.7 * s.voix + 0.3 * s.balaye);
+      var gb = ctx.createRadialGradient(so[0] * S, so[1] * S, 0, so[0] * S, so[1] * S, rb);
+      gb.addColorStop(0, rgba(h.co, Math.min(1, 0.7 * ab))); gb.addColorStop(1, rgba(h.c, 0));
+      ctx.fillStyle = gb;
+      ctx.fillRect(so[0] * S - rb, so[1] * S - rb, rb * 2, rb * 2);
+    }
   }
   /* une image de l'anneau a l'instant `t` (s) dans l'etat donne : le portrait fixe et la vignette */
   function holoImage(params, cote, t, etat) {
@@ -3328,7 +3505,8 @@
           var hp = null;
           try { hp = JSON.parse(c.hcv.getAttribute('data-holo') || 'null'); } catch (e) { hp = null; }
           c.hg = preparerHolo(c.hcv, hp);
-          c.cadre.parentNode.setAttribute('data-holo-vivant', '');
+          /* l'anneau calcule remplace son image fixe ; une sphere sur photo (`photo`) l'anime par-dessus */
+          c.cadre.parentNode.setAttribute('data-holo-vivant', hp && hp.photo ? 'photo' : 'cache');
         }
         dessinerHolo(c.hg, Math.min(0.1, dt) * (reduit ? 0.3 : 1), etat, parseFloat(st.getPropertyValue('--bouche')) || 0,
           parseFloat(st.getPropertyValue('--micro')) || 0);
