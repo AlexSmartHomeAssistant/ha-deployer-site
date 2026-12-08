@@ -36,7 +36,7 @@
 (function (G) {
   'use strict';
 
-  var VERSION = '2026.12.07j';
+  var VERSION = '2026.12.08a';
   var ORDRE = ['jarvis', 'vision', 'skynet', 'hal_9000', 'c3po', 'baymax', 'glados', 'robocop',
     'agent_smith', 'cortana', 'walle', 'daft_punk', 'ava', 'tars', 'm3gan', 'sonny'];
   var ETATS = ['idle', 'listening', 'processing', 'speaking'];
@@ -2799,6 +2799,24 @@
         oc.width = W + 2 * mg; oc.height = H + 2 * mg;
         octx.filter = 'blur(' + Math.max(1, N / 520).toFixed(2) + 'px)';
         octx.drawImage(img, X0 - mg, Y0 - mg, W + 2 * mg, H + 2 * mg, 0, 0, W + 2 * mg, H + 2 * mg);
+        /* `doux` (fraction de la largeur de l'image, M3GAN) : une paupiere fardee, mince et etiree jusqu'a six fois,
+           se strie colonne par colonne -- sa peau est en plus lissee a l'HORIZONTALE (reduite puis rendue a sa
+           largeur), jamais en hauteur : la frange de cils ne s'y melange pas */
+        var dh = 0;
+        for (var q = 0; q < Y.length; q++) dh = Math.max(dh, +Y[q].doux || 0);
+        var kx = Math.round(dh * N);
+        if (kx >= 2) {
+          var tc = G.document.createElement('canvas'), tx = tc.getContext && tc.getContext('2d');
+          if (tx) {
+            tc.width = Math.max(1, Math.round((W + 2 * mg) / kx)); tc.height = H + 2 * mg;
+            tx.imageSmoothingQuality = 'high';
+            tx.drawImage(oc, 0, 0, W + 2 * mg, H + 2 * mg, 0, 0, tc.width, tc.height);
+            octx.filter = 'none';
+            octx.clearRect(0, 0, W + 2 * mg, H + 2 * mg);
+            octx.imageSmoothingQuality = 'high';
+            octx.drawImage(tc, 0, 0, tc.width, tc.height, 0, 0, W + 2 * mg, H + 2 * mg);
+          }
+        }
         doux = oc;
       }
     } catch (e) { doux = null; }
