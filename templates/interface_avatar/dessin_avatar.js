@@ -1498,8 +1498,40 @@
         k.rg('boitier', ' cx=".4" cy=".3" r=".8"', [[0, '#d2d6da'], [.6, '#8a9198'], [1, '#4a5056']]) +
         k.rg('lentille', ' cx=".4" cy=".35" r=".6"', [[0, '#3a4a58'], [.5, '#10161c'], [1, '#020304']]) +
         k.motif('rouille', 9, 7, '<circle cx="2" cy="2" r="1.2" fill="#6a3c14" fill-opacity=".35"/><circle cx="6" cy="5" r=".8" fill="#4a2a0c" fill-opacity=".3"/>');
-      var fond = rect(0, 0, 400, 400, { fill: u('fond') }) + etoiles(R, 90, 0, 0, 400, 330, '#fff6e0', 1.4) +
-        poussieres(R, 30, JA, 1.4) + chemin('M0 360Q100 330 200 350T400 344V400H0Z', { fill: '#1a120a' }) +
+      /* le fond : un crepuscule de poussiere sur une ville abandonnee -- ciel ambre voile, soleil bas
+         qui palpite derriere la brume, tours de cubes compactes empiles au loin (plus pales, donc plus
+         lointaines, a mesure qu'elles s'eloignent), bandes de brume qui derivent, poussieres qui montent.
+         Dessin original : aucune forme recopiee. */
+      defs += k.lg('ciel', ' x2="0" y2="1"', [[0, '#120d0b'], [.38, '#3b2614'], [.7, '#8a5a26'], [.86, '#c08640'], [1, '#3a2512']]) +
+        k.rg('soleil', '', [[0, '#ffe6b0', .95], [.25, '#f6c070', .55], [.6, '#d98c38', .18], [1, '#d98c38', 0]]) +
+        k.lg('brume', '', [[0, '#e0a860', 0], [.3, '#e0a860', .22], [.5, '#f0c080', .3], [.7, '#e0a860', .22], [1, '#e0a860', 0]]);
+      var Rv = graine(4207);
+      var tour = function (x, w, base, n, col, op) {
+        var t = '', y = base;
+        for (var j = 0; j < n; j++) {
+          var cw = w * (.82 + Rv() * .3), ch = w * (.62 + Rv() * .22), cx = x + (Rv() - .5) * w * .22;
+          y -= ch;
+          t += rect(cx - cw / 2, y, cw, ch, { fill: col, 'fill-opacity': op, stroke: '#120a05', 'stroke-opacity': f(op * .6), 'stroke-width': .8 });
+          if (Rv() < .5) t += ligne(cx - cw / 2 + 2, y + ch * .5, cx + cw / 2 - 2, y + ch * .5, { stroke: '#120a05', 'stroke-opacity': f(op * .35), 'stroke-width': .6 });
+        }
+        return t;
+      };
+      var villes = '';
+      [[18, 26, 362, 9, '#6e4a26', .55], [372, 30, 362, 8, '#6e4a26', .55], [-6, 34, 372, 7, '#4a2f17', .8],
+       [58, 22, 368, 6, '#5a3a1c', .7], [338, 24, 368, 6, '#5a3a1c', .7], [406, 36, 374, 8, '#3a2410', .9],
+       [96, 18, 370, 4, '#6e4a26', .5], [306, 18, 370, 4, '#6e4a26', .5]].forEach(function (t) {
+        villes += tour(t[0], t[1], t[2], t[3], t[4], t[5]);
+      });
+      var brume = function (y, h, d) {
+        return g({ 'class': 'we-brume', style: '--d:' + d + 's' },
+          rect(-400, y, 800, h, { fill: u('brume') }) + rect(400, y, 800, h, { fill: u('brume') }));
+      };
+      var fond = rect(0, 0, 400, 400, { fill: u('ciel') }) + etoiles(R, 40, 0, 0, 400, 140, '#fff0d0', .9) +
+        g({ 'class': 'we-soleil', style: origine(292, 296) }, cercle(292, 296, 96, { fill: u('soleil') })) +
+        villes + brume(300, 40, 70) + brume(338, 30, 46) +
+        chemin('M0 372Q60 360 130 368T260 364T400 370V400H0Z', { fill: '#2a1a0c' }) +
+        chemin('M0 386Q90 376 190 384T400 382V400H0Z', { fill: '#1a1008' }) +
+        poussieres(R, 34, '#f0c27a', 1.4) +
         g({ 'class': 'av-actif' }, poussieres(graine(31), 30, '#ffe2a0', 1.8) + rect(0, 0, 400, 400, { fill: JA, 'fill-opacity': '.05' }));
       function oeil(cx, cls, rot) {
         return g({ transform: 'rotate(' + rot + ' ' + cx + ' 150)' },
@@ -1539,6 +1571,12 @@
         S.PR + '.we-g{animation:walle-calc .9s ease-in-out infinite}', S.PR + '.we-d{animation:walle-calc .9s ease-in-out infinite reverse}',
         '@keyframes walle-calc{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}',
         '.we-seg{animation:walle-charge 3s steps(1,end) infinite}',
+        /* le fond : brume qui derive, soleil qui palpite derriere elle (plus vite quand il reflechit) */
+        '.we-brume{transform-box:view-box;animation:walle-brume var(--d,60s) linear infinite}',
+        '@keyframes walle-brume{to{transform:translateX(-400px)}}',
+        '.we-soleil{transform-box:view-box;animation:walle-soleil 9s ease-in-out infinite}',
+        S.PR + '.we-soleil{animation-duration:3s}',
+        '@keyframes walle-soleil{0%,100%{opacity:.85;transform:scale(1)}50%{opacity:1;transform:scale(1.06)}}',
         '@keyframes walle-charge{0%,60%{opacity:1}61%,100%{opacity:.25}}'
       ].join('\n');
     }
@@ -1966,10 +2004,16 @@
        tourne DANS le col. Les yeux, leurs lueurs et les canevas du visage suivent la tete. */
     var dtete = figs.length < 2 ? decoupeTete(p.tete) : null;
     if (dtete) {
+      /* les diodes SOUS le pivot du cou (la jauge du torse de WALL-E) restent dans le cadre du corps :
+         celui de la tete est coupe a la ligne du col */
+      var pyT = p.tete.pivot && isFinite(+p.tete.pivot[1]) ? +p.tete.pivot[1] : 2;
+      var cyZ = function (z) { return z.reduce(function (a, pt) { return a + pt[1]; }, 0) / z.length; };
+      var ledTete = zonesLed.filter(function (z) { return cyZ(z) < pyT; });
+      var ledCorps = zonesLed.filter(function (z) { return cyZ(z) >= pyT; });
       return cadre.replace('<div class="av-portrait"', '<div class="av-portrait" data-tete-mobile') +
         '<div class="av-portrait-in" data-tete="' + dtete.pivot + '" data-amp="' + dtete.amp + '" style="clip-path:' +
-        dtete.tete + '">' + image + objectifs + sourcils + paupieres + reflets + lueurs + ledsSvg(zonesLed, '') + levres + '</div>' +
-        '<div class="av-portrait-in" style="clip-path:' + dtete.corps + '">' + image + '</div></div>';
+        dtete.tete + '">' + image + objectifs + sourcils + paupieres + reflets + lueurs + ledsSvg(ledTete, '') + levres + '</div>' +
+        '<div class="av-portrait-in" style="clip-path:' + dtete.corps + '">' + image + ledsSvg(ledCorps, 'c') + '</div></div>';
     }
     /* des BRAS (`bras` : TARS) : les blocs exterieurs sont la meme photo, chacun dans son cadre DERRIERE le
        corps (le corps deborde d'un demi-pixel sur leur jointure : au repos, la photo au pixel pres) ; quand
