@@ -471,6 +471,10 @@
       line-height: 1.5;
     }
     .compte-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    .empreinte-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
+    .btn-copier { background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 0 4px; }
+    .btn-copier:hover { color: var(--primary-blue); }
+    .instances-titre { margin: 14px 0 4px; font-size: .9rem; }
     .compte-table th, .compte-table td {
       text-align: left;
       padding: 7px 8px;
@@ -2404,7 +2408,6 @@
     .desinstall-perimetre b { color: var(--text-main); }
     .desinstall-perimetre .retire i { color: #EC7063; }
     .desinstall-perimetre .garde i { color: var(--col-valide); }
-    .desinstall-id-fixe { font-size: 0.76rem; color: var(--text-muted); margin-top: 4px; }
     #desinstall-id[readonly] { opacity: 0.85; cursor: default; }
     .desinstall-pack {
       display: flex; align-items: center; gap: 8px; font-weight: 700;
@@ -4142,42 +4145,31 @@
         <div class="desinstall-perimetre" id="desinstall-perimetre"></div>
 
         <div class="form-group">
-          <label for="desinstall-id"><i class="fa-solid fa-fingerprint"></i> Veuillez entrer l'Identifiant unique du pack à supprimer</label>
+          <label for="desinstall-id"><i class="fa-solid fa-fingerprint"></i> Veuillez entrer l'empreinte unique de l'instance à supprimer</label>
           <div class="desinstall-champ">
-            <input type="text" id="desinstall-id" class="field-required" placeholder="ex : salon_lumiere_3"
+            <input type="text" id="desinstall-id" class="field-required" placeholder="ex : 7f3a-9c21-b84e-05d2"
                    autocomplete="off" autocapitalize="off" spellcheck="false" oninput="majApercuIdentifiant()">
             <button type="button" class="help-icon" id="desinstall-aide-btn" aria-expanded="false"
-                    aria-controls="desinstall-tuto" title="Où trouver cet identifiant ?" onclick="basculerTutoIdentifiant()">?</button>
+                    aria-controls="desinstall-tuto" title="Où trouver cette empreinte ?" onclick="basculerTutoIdentifiant()">?</button>
           </div>
           <div class="desinstall-apercu" id="desinstall-apercu"></div>
-          <div class="desinstall-id-fixe" id="desinstall-id-fixe" hidden>
-            <i class="fa-solid fa-lock"></i> Ce pack s'installe en un seul exemplaire : son identifiant est fixe.
-          </div>
           <div class="desinstall-tuto" id="desinstall-tuto" hidden>
-            <h4><i class="fa-solid fa-circle-question"></i> Qu'est-ce que l'identifiant unique d'un pack ?</h4>
-            Chaque pack installé par HA-Deploy porte un identifiant de la forme
-            <code>pièce_pack_numéro</code> — par exemple <code>salon_lumiere_3</code>.
-            Il désigne <b>une</b> installation précise : deux lampes du salon sont
-            <code>salon_lumiere_1</code> et <code>salon_lumiere_2</code>.
+            <h4><i class="fa-solid fa-circle-question"></i> Qu'est-ce que l'empreinte d'un pack ?</h4>
+            Chaque pack que vous installez reçoit une <b>empreinte unique</b>, de la forme
+            <code>7f3a-9c21-b84e-05d2</code>, enregistrée sur <b>votre compte</b> au moment du déploiement.
+            Elle désigne <b>une</b> installation précise — deux lampes du salon ont deux empreintes —
+            et elle est posée sur <b>tout</b> ce que ce pack a installé : la suppression retire chacun
+            de ces éléments, et vérifie qu'il n'en reste aucun.
             <ol>
-              <li><b>Le plus simple : le titre de la carte.</b> « Salon - Lumière 3 »
-                donne <code>salon_lumiere_3</code> (minuscules, sans accent, espaces et tirets
-                remplacés par <code>_</code>). Vous pouvez d'ailleurs coller le titre tel quel :
-                il est converti automatiquement.</li>
-              <li><b>Dans Home Assistant</b> : <i>Paramètres → Appareils et services → Entités</i>,
-                cherchez le nom de la pièce. Toutes les entités du pack commencent par
-                son identifiant : <code>input_select.salon_lumiere_3_select</code>,
-                <code>timer.salon_lumiere_3</code>… Collez l'une d'elles, l'identifiant en est déduit.</li>
-              <li><b>Dans le journal du déploiement</b> (Mon historique → Journal), où le pack se nomme.</li>
+              <li><b>Le plus simple : votre espace client</b>, « Mon historique » → <i>Mes packs installés</i> :
+                chaque pack y figure avec son empreinte et un bouton « Supprimer » qui la remplit pour vous.</li>
+              <li><b>Le bilan du déploiement</b>, affiché à la fin de l'installation (colonne Empreinte).</li>
+              <li><b>Dans Home Assistant</b> : le dossier <code>/config/ha_deploy/empreintes/</code> contient
+                un fichier par pack installé, nommé par son empreinte.</li>
             </ol>
+            Seul le compte qui a installé le pack peut le supprimer (connectez-vous d'abord).
             Votre matériel (lampes, capteurs, prises) n'est <b>jamais</b> supprimé : seuls les
             éléments que le pack a créés le sont.
-            <figure>
-              <!-- Capture d'écran illustrative : remplacez ce fichier par la vôtre
-                   (même nom), le site la reprendra telle quelle. -->
-              <img src="templates/aide/identifiant-pack.svg" alt="Où lire l'identifiant d'un pack : le titre de la carte et le préfixe de ses entités" loading="lazy">
-              <figcaption>Le titre de la carte et le préfixe de ses entités donnent l'identifiant.</figcaption>
-            </figure>
           </div>
         </div>
 
@@ -5191,7 +5183,7 @@
     },
     eau_piscine: {
       resume: `Votre piscine dessinée telle qu'elle est — forme, type, finition —, vivante : remous et bulles quand la filtration tourne, volet, éclairage de sa vraie couleur, robot nettoyeur. Filtration réglée sur la température, chimie de l'eau, pompe à chaleur, hivernage.`,
-      detail: `Le tableau de bord de votre piscine, sur une seule carte. Vous nommez vos <b>équipements</b> (le régulateur, la pompe, la pompe à chaleur, le projecteur…) : le pack retrouve seul la <b>température de l'eau</b>, la <b>commande de filtration</b>, et tout ce que votre installation mesure — pH, Redox, sel ou chlore, pression du filtre, débit, volet, éclairage, robot, cascade, niveau d'eau —, et <b>n'affiche que ce qui existe</b>. Le premier onglet <b>dessine votre bassin</b> tel que vous l'avez décrit — rectangulaire, rond, ovale, couloir de nage ou forme libre ; enterré, hors-sol ou semi-enterré ; liner bleu, gris anthracite, pierre balinaise ou blanc — et le fait vivre : reflets qui dansent, <b>remous et bulles</b> aux buses quand la filtration tourne, <b>volet</b> dont les lames couvrent le bassin à proportion de sa position, <b>lueur de l'éclairage</b> dans sa vraie couleur, <b>robot</b> qui parcourt le fond. Au-dessus, la température de l'eau et de l'air, l'état de la filtration ; en dessous, l'<b>équilibre de l'eau</b> (pH et Redox, ou sel) sur des jauges à bande optimale. Le deuxième onglet pilote la <b>filtration</b> (marche, arrêt, automatique ; vitesse ; manomètre du filtre), la <b>pompe à chaleur</b>, l'<b>éclairage</b> (intensité, couleurs, animations) et les <b>équipements</b> (volet avec confirmation, cascade, nage à contre-courant, robot). Le troisième suit la <b>chimie</b>, l'<b>entretien</b> (heures de pompe, préfiltre, contre-lavage), l'<b>historique</b> sur 7 ou 30 jours et le <b>mode hivernage</b>. Le temps de filtration se <b>calcule seul</b> chaque jour (température de l'eau divisée par deux) ; par grand froid, la pompe démarre d'elle-même. Dès que la filtration ou la pompe à chaleur tourne, la carte prend sa <b>bordure animée bleue</b> et son fond s'allume.`,
+      detail: `Le tableau de bord de votre piscine, sur une seule carte. Vous nommez vos <b>équipements</b> (le régulateur, la pompe, la pompe à chaleur, le projecteur…) : le pack retrouve seul la <b>température de l'eau</b>, la <b>commande de filtration</b>, et tout ce que votre installation mesure — pH, Redox, sel ou chlore, pression du filtre, débit, volet, éclairage, robot, cascade, niveau d'eau —, et <b>n'affiche que ce qui existe</b>. Le premier onglet <b>dessine votre bassin</b> tel que vous l'avez décrit — rectangulaire, rond, ovale, couloir de nage ou forme libre ; enterré, hors-sol ou semi-enterré ; liner bleu, gris anthracite, pierre balinaise ou blanc — et le fait vivre : reflets qui dansent, <b>remous et bulles</b> aux buses quand la filtration tourne, <b>volet</b> dont les lames couvrent le bassin à proportion de sa position, <b>lueur de l'éclairage</b> dans sa vraie couleur, <b>robot</b> qui parcourt le fond. Au-dessus, la température de l'eau et de l'air, l'état de la filtration ; en dessous, l'<b>équilibre de l'eau</b> (pH et Redox, ou sel) sur des jauges à bande optimale. Le deuxième onglet pilote la <b>filtration</b> (marche, arrêt, automatique ; vitesse ; manomètre du filtre), la <b>pompe à chaleur</b>, l'<b>éclairage</b> (intensité, couleurs, animations) et les <b>équipements</b> (volet avec confirmation, cascade, nage à contre-courant, robot). Le troisième suit l'<b>entretien</b> (heures de pompe, préfiltre, contre-lavage) et l'<b>historique</b> de chaque grandeur, chimie comprise, par jour, semaine, mois ou année ; le <b>hors-gel</b> se règle avec la pompe à chaleur. Le temps de filtration se <b>calcule seul</b> chaque jour (température de l'eau divisée par deux) ; par grand froid, la pompe démarre d'elle-même. Dès que la filtration ou la pompe à chaleur tourne, la carte prend sa <b>bordure animée bleue</b> et son fond s'allume.`,
       apercu: {}
     },
     eau_compteur: {
@@ -6339,7 +6331,7 @@
       ]
     },
     eau_piscine: {
-      intro: `Trois onglets : piscine, contrôle, suivi. Vous nommez vos <b>équipements</b> ; le pack les classe et <b>n'affiche que ce qui existe</b> — ce sont eux qui font la variante, du bassin hors-sol à simple filtration jusqu'à la piscine enterrée tout équipée (pompe à chaleur, volet, électrolyseur au sel). La <b>forme</b>, le <b>type</b> et la <b>finition</b> choisis ci-dessous dessinent votre bassin.<table style=\"width:100%;border-collapse:collapse;margin:8px 0;font-size:0.92em\"><tr><th style=\"text-align:left;padding:4px;border-bottom:1px solid #5DADE2\">Entité</th><th style=\"padding:4px;border-bottom:1px solid #5DADE2\">Statut</th><th style=\"text-align:left;padding:4px;border-bottom:1px solid #5DADE2\">Sans elle</th></tr><tr><td style=\"padding:3px 4px\">Température de l'eau</td><td style=\"padding:3px 4px;text-align:center;color:#5DADE2;font-weight:700\">Obligatoire</td><td style=\"padding:3px 4px;opacity:0.8\">—</td></tr><tr><td style=\"padding:3px 4px\">Commande de filtration (switch ou pompe)</td><td style=\"padding:3px 4px;text-align:center;color:#5DADE2;font-weight:700\">Obligatoire</td><td style=\"padding:3px 4px;opacity:0.8\">—</td></tr><tr><td style=\"padding:3px 4px\">Sondes pH / Redox</td><td style=\"padding:3px 4px;text-align:center;color:#F8C471;font-weight:700\">Optionnelle</td><td style=\"padding:3px 4px;opacity:0.8\">jauge de filtration du jour à la place, pas d'alerte chimie</td></tr><tr><td style=\"padding:3px 4px\">Sel, chlore ou brome</td><td style=\"padding:3px 4px;text-align:center;color:#F8C471;font-weight:700\">Optionnelle</td><td style=\"padding:3px 4px;opacity:0.8\">tuile et alerte correspondantes retirées</td></tr><tr><td style=\"padding:3px 4px\">Pompe à chaleur (climate)</td><td style=\"padding:3px 4px;text-align:center;color:#F8C471;font-weight:700\">Optionnelle</td><td style=\"padding:3px 4px;opacity:0.8\">sous-onglet Chauffage retiré</td></tr><tr><td style=\"padding:3px 4px\">Volet / bâche motorisé</td><td style=\"padding:3px 4px;text-align:center;color:#F8C471;font-weight:700\">Optionnelle</td><td style=\"padding:3px 4px;opacity:0.8\">pas de lames dessinées ni de commande</td></tr><tr><td style=\"padding:3px 4px\">Éclairage RGB</td><td style=\"padding:3px 4px;text-align:center;color:#F8C471;font-weight:700\">Optionnelle</td><td style=\"padding:3px 4px;opacity:0.8\">sous-onglet Éclairage retiré</td></tr><tr><td style=\"padding:3px 4px\">Pression du filtre</td><td style=\"padding:3px 4px;text-align:center;color:#F8C471;font-weight:700\">Optionnelle</td><td style=\"padding:3px 4px;opacity:0.8\">ni manomètre ni alerte de contre-lavage</td></tr><tr><td style=\"padding:3px 4px\">Vitesse de pompe, débit</td><td style=\"padding:3px 4px;text-align:center;color:#F8C471;font-weight:700\">Optionnelle</td><td style=\"padding:3px 4px;opacity:0.8\">boutons Éco / Normale / Boost retirés</td></tr><tr><td style=\"padding:3px 4px\">Robot, cascade, nage à contre-courant</td><td style=\"padding:3px 4px;text-align:center;color:#F8C471;font-weight:700\">Optionnelle</td><td style=\"padding:3px 4px;opacity:0.8\">tuile retirée</td></tr><tr><td style=\"padding:3px 4px\">Niveau d'eau, skimmer</td><td style=\"padding:3px 4px;text-align:center;color:#F8C471;font-weight:700\">Optionnelle</td><td style=\"padding:3px 4px;opacity:0.8\">badge d'alerte retiré</td></tr></table>`,
+      intro: `Trois onglets : piscine, contrôle, suivi. Vous nommez vos <b>équipements</b> ; le pack les classe et <b>n'affiche que ce qui existe</b> — ce sont eux qui font la variante, du bassin hors-sol à simple filtration jusqu'à la piscine enterrée tout équipée (pompe à chaleur, volet, électrolyseur au sel). La <b>forme</b>, le <b>type</b> et la <b>finition</b> choisis ci-dessous dessinent votre bassin.<table style=\"width:100%;border-collapse:collapse;margin:8px 0;font-size:0.92em\"><tr><th style=\"text-align:left;padding:4px;border-bottom:1px solid #5DADE2\">Entité</th><th style=\"padding:4px;border-bottom:1px solid #5DADE2\">Statut</th><th style=\"text-align:left;padding:4px;border-bottom:1px solid #5DADE2\">Sans elle</th></tr><tr><td style=\"padding:3px 4px\">Température de l'eau</td><td style=\"padding:3px 4px;text-align:center;color:#5DADE2;font-weight:700\">Obligatoire</td><td style=\"padding:3px 4px;opacity:0.8\">—</td></tr><tr><td style=\"padding:3px 4px\">Commande de filtration (switch ou pompe)</td><td style=\"padding:3px 4px;text-align:center;color:#5DADE2;font-weight:700\">Obligatoire</td><td style=\"padding:3px 4px;opacity:0.8\">—</td></tr><tr><td style=\"padding:3px 4px\">Sondes pH / Redox</td><td style=\"padding:3px 4px;text-align:center;color:#F8C471;font-weight:700\">Optionnelle</td><td style=\"padding:3px 4px;opacity:0.8\">jauge de filtration du jour à la place, pas d'alerte chimie</td></tr><tr><td style=\"padding:3px 4px\">Sel, chlore ou brome</td><td style=\"padding:3px 4px;text-align:center;color:#F8C471;font-weight:700\">Optionnelle</td><td style=\"padding:3px 4px;opacity:0.8\">tuile et alerte correspondantes retirées</td></tr><tr><td style=\"padding:3px 4px\">Pompe à chaleur (climate)</td><td style=\"padding:3px 4px;text-align:center;color:#F8C471;font-weight:700\">Optionnelle</td><td style=\"padding:3px 4px;opacity:0.8\">sous-onglet Hiver : hors-gel seul</td></tr><tr><td style=\"padding:3px 4px\">Volet / bâche motorisé</td><td style=\"padding:3px 4px;text-align:center;color:#F8C471;font-weight:700\">Optionnelle</td><td style=\"padding:3px 4px;opacity:0.8\">pas de lames dessinées ni de commande</td></tr><tr><td style=\"padding:3px 4px\">Éclairage RGB</td><td style=\"padding:3px 4px;text-align:center;color:#F8C471;font-weight:700\">Optionnelle</td><td style=\"padding:3px 4px;opacity:0.8\">sous-onglet Éclairage retiré</td></tr><tr><td style=\"padding:3px 4px\">Pression du filtre</td><td style=\"padding:3px 4px;text-align:center;color:#F8C471;font-weight:700\">Optionnelle</td><td style=\"padding:3px 4px;opacity:0.8\">ni manomètre ni alerte de contre-lavage</td></tr><tr><td style=\"padding:3px 4px\">Vitesse de pompe, débit</td><td style=\"padding:3px 4px;text-align:center;color:#F8C471;font-weight:700\">Optionnelle</td><td style=\"padding:3px 4px;opacity:0.8\">boutons Éco / Normale / Boost retirés</td></tr><tr><td style=\"padding:3px 4px\">Robot, cascade, nage à contre-courant</td><td style=\"padding:3px 4px;text-align:center;color:#F8C471;font-weight:700\">Optionnelle</td><td style=\"padding:3px 4px;opacity:0.8\">tuile retirée</td></tr><tr><td style=\"padding:3px 4px\">Niveau d'eau, skimmer</td><td style=\"padding:3px 4px;text-align:center;color:#F8C471;font-weight:700\">Optionnelle</td><td style=\"padding:3px 4px;opacity:0.8\">badge d'alerte retiré</td></tr></table>`,
       carte: () => 'defaut',
       onglets: [
         { titre: '1 — Piscine', icone: 'fa-water-ladder',
@@ -6354,18 +6346,18 @@
             { nom: `Bordure et fond`, texte: `serpentin bleu et fond allumé tant que la filtration ou la pompe à chaleur tourne.` }
           ] },
         { titre: '2 — Contrôle', icone: 'fa-sliders',
-          texte: `Quatre sous-onglets : <b>Filtration</b> (Marche, Auto, Arrêt ; vitesse Éco, Normale, Boost ; manomètre du filtre), <b>Chauffage</b> (consigne, modes Chaud, Froid, Éco, Silence, Arrêt ; COP et puissance), <b>Éclairage</b> (intensité, sept couleurs, animations) et <b>Équipements</b> (volet avec confirmation, cascade, nage à contre-courant, robot).`,
+          texte: `Quatre sous-onglets : <b>Filtration</b> (Marche, Auto, Arrêt ; vitesse Éco, Normale, Boost ; manomètre du filtre), <b>Chauffage</b> (curseur de consigne, modes Chaud, Froid, Éco, Silence, Arrêt ; COP et puissance ; à côté, le hors-gel et le curseur de son seuil — sans pompe à chaleur, la pastille devient « Hiver »), <b>Éclairage</b> (curseur de luminosité, sept couleurs, animations) et <b>Équipements</b> (curseur du volet, fermeture confirmée ; cascade, nage à contre-courant, robot).`,
           elements: [
             { nom: `Filtration automatique`, texte: `durée conseillée = température de l'eau ÷ 2, centrée sur l'heure pivot (14 h) ; la plage du jour s'affiche.` },
             { nom: `Manomètre`, texte: `aiguille sur 0 – 2,5 bar, zone ambre à l'approche du seuil, « Contre-lavage ! » au-delà.` },
-            { nom: `Pompe à chaleur`, texte: `anneau de consigne, température de l'eau, − / + au pas de la PAC ; les modes absents sont retirés.` },
-            { nom: `Volet`, texte: `Ouvrir et Fermer demandent confirmation — Fermer rappelle de vérifier que personne n'est dans l'eau.` }
+            { nom: `Pompe à chaleur`, texte: `curseur de consigne au pas et dans les bornes de la PAC ; les modes absents sont retirés.` },
+            { nom: `Volet`, texte: `un curseur règle la position ; le fermer demande confirmation — on vérifie que personne n'est dans l'eau.` }
           ] },
         { titre: '3 — Suivi', icone: 'fa-flask',
-          texte: `<b>Chimie</b> (pH, Redox, sel ou chlore, conductivité, électrolyseur, bidons), <b>Entretien</b> (heures de pompe, préfiltre, filtre, niveau d'eau, skimmer), <b>Historique</b> sur 7 ou 30 jours (température, pH, temps de filtration) et <b>Hivernage</b> (mode hors-gel, seuil, sonde).`,
+          texte: `Deux sous-onglets : <b>Entretien</b> (heures de pompe, préfiltre, filtre, niveau d'eau, skimmer — à lire seulement — et deux boutons : « Préfiltre nettoyé », « Pompe entretenue ») et <b>Historique</b> par jour, semaine, mois ou année : température, pH, Redox, sel ou chlore, conductivité, électrolyseur, bidons et temps de filtration.`,
           elements: [
-            { nom: `Bidons`, texte: `ambre sous 25 %, corail et clignotants sous 10 %.` },
-            { nom: `Entretien`, texte: `un appui confirmé note le nettoyage du préfiltre ou l'entretien de la pompe.` },
+            { nom: `Historique`, texte: `les statistiques à long terme de Home Assistant : chaque grandeur sur la période choisie, depuis son début.` },
+            { nom: `Entretien`, texte: `un appui confirmé sur un des deux boutons note le nettoyage du préfiltre ou remet à zéro le compteur d'heures de la pompe.` },
             { nom: `Hivernage`, texte: `sous le seuil de gel (2 °C par défaut), la filtration est forcée à basse vitesse.` }
           ] }
       ]
@@ -10968,8 +10960,8 @@
       + `de contre-lavage, un script d'entretien et jusqu'à cinq automatismes `
       + `(filtration dynamique, hors-gel, chimie, volet et chauffage, entretien), `
       + `en mode fictif toute une piscine pilotable, ainsi que HACS et les cartes `
-      + `personnalisées requises (button-card, swipe-card, stack-in-card, `
-      + `card-mod, apexcharts-card).`,
+      + `personnalisées requises (button-card, mushroom, swipe-card, stack-in-card, `
+      + `card-mod, plotly-graph).`,
     eau_compteur:
       `la vue et ses trois onglets (une par thème choisi), l'add-on <b>File editor</b> installé s'il manque, `
       + `le capteur de coupure, le débit dérivé de l'index (ou l'index intégré du débit) quand le compteur `
@@ -29840,16 +29832,56 @@ function dessinSonnette(o) {
     if (!s) return '';
     return s < 90 ? s.toFixed(0) + ' s' : Math.floor(s / 60) + ' min ' + String(Math.round(s % 60)).padStart(2, '0') + ' s';
   }
+  /* L'EMPREINTE d'une instance (12/12/2026) : lisible, et copiable d'un geste. */
+  function empreinteHtml(e) {
+    if (!EMPREINTE_VALIDE.test(e || '')) return '—';
+    return `<span class="empreinte-code">${e}</span><button type="button" class="btn-copier"
+      title="Copier l'empreinte" aria-label="Copier l'empreinte ${e}"
+      onclick="copierEmpreinte('${e}', this)"><i class="fa-regular fa-copy"></i></button>`;
+  }
+  async function copierEmpreinte(e, bouton) {
+    try {
+      await navigator.clipboard.writeText(e);
+      if (bouton) { bouton.innerHTML = '<i class="fa-solid fa-check"></i>'; setTimeout(() => { bouton.innerHTML = '<i class="fa-regular fa-copy"></i>'; }, 1500); }
+    } catch (er) { afficherToast('info', `Empreinte : <code>${e}</code>`); }
+  }
+
+  /* « Mes packs installes » : les instances du compte et leur empreinte, avec
+     de quoi supprimer chacune (GET /api/account/packs). */
+  const ETAT_INSTANCE = { installe: 'Installé', partiel: 'Partiel', en_cours: 'En cours', conflit: 'Conflit' };
+  function instancesHtml(instances) {
+    if (!instances || !instances.length) {
+      return `<p class="compte-intro instances-titre"><b>Mes packs installés</b> — aucun pour l'instant.
+        Chaque pack que vous installez en étant connecté y apparaît avec son empreinte.</p>`;
+    }
+    return `<p class="compte-intro instances-titre"><b>Mes packs installés (${instances.length})</b> —
+        l'empreinte est demandée pour supprimer un pack.</p>
+      <div class="histo-defile"><table class="compte-table">
+        <tr><th>Pack</th><th>Instance</th><th>Empreinte</th><th>Installé le</th><th>État</th><th></th></tr>
+        ${instances.map(i => `<tr>
+          <td>${echapperHtml(moduleTitle(cleDeModule(i.module)) || i.module)}<br><code>${echapperHtml(i.module)}</code></td>
+          <td>${i.pack_id ? `<code>${echapperHtml(i.pack_id)}</code>` : '—'}</td>
+          <td>${empreinteHtml(i.empreinte)}</td>
+          <td class="nw">${dateFr(i.created_at)}</td>
+          <td class="nw">${ETAT_INSTANCE[i.status] || echapperHtml(i.status)}</td>
+          <td>${i.status === 'en_cours' ? '' : `<button type="button" class="btn-supprimer-petit" title="Supprimer ce pack"
+              aria-label="Supprimer l'instance ${i.empreinte}"
+              onclick="ouvrirDesinstallation('${cleDeModule(i.module)}', '${i.empreinte}')"><i class="fa-solid fa-trash-can"></i></button>`}</td>
+        </tr>`).join('')}
+      </table></div>`;
+  }
+
   function bilanPacksHtml(results) {
     if (!results || !results.length) return '';
     const ok = results.filter(r => r.status === 'success' || r.status === 'warning').length;
     return `<p class="compte-intro" style="margin:8px 0 2px"><b>Bilan par pack : ${ok}/${results.length} réussi(s).</b></p>
-      <table class="packs-bilan"><tr><th>#</th><th>Pack</th><th>Résultat</th><th>Durée</th><th>Détail</th></tr>
+      <table class="packs-bilan"><tr><th>#</th><th>Pack</th><th>Résultat</th><th>Durée</th><th>Empreinte</th><th>Détail</th></tr>
       ${results.map(r => {
         const [ic, lib] = ETAT_PACK[r.status] || ['?', r.status];
         const detail = r.error || (r.avertissements || []).join(' — ');
         return `<tr><td>${r.rang || ''}</td><td>${echapperHtml(r.libelle || r.module)}<br><code>${echapperHtml(r.module)}</code></td>
           <td class="pk-${r.status}">${ic} ${lib}</td><td class="nw">${dureePack(r.duration_ms)}</td>
+          <td>${empreinteHtml(r.module === 'desinstaller' ? '' : r.empreinte)}</td>
           <td class="motif">${detail ? echapperHtml(detail) : '—'}</td></tr>`;
       }).join('')}</table>`;
   }
@@ -29908,8 +29940,14 @@ function dessinSonnette(o) {
     }
 
     sous.innerHTML = `Déploiements du compte <b>${d.email}</b>.`;
+    let instances = null;
+    try {
+      const ri = await api('/api/account/packs');
+      if (ri.ok) instances = (await ri.json()).instances || [];
+    } catch (e) { instances = null; }
+    const blocInstances = instances === null ? '' : instancesHtml(instances);
     if (!d.jobs.length) {
-      zone.innerHTML = `<p class="compte-intro">Aucun déploiement pour l'instant.
+      zone.innerHTML = blocInstances + `<p class="compte-intro">Aucun déploiement pour l'instant.
         Ceux que vous lancerez <b>en étant connecté</b> apparaîtront ici, avec leur
         date, les packs concernés et leur résultat.</p>`;
       return;
@@ -29924,7 +29962,7 @@ function dessinSonnette(o) {
     const packs = new Set();
     d.jobs.forEach(j => (j.modules || '').split(',').filter(Boolean).forEach(m => packs.add(m)));
 
-    zone.innerHTML = `
+    zone.innerHTML = blocInstances + `
       <div class="histo-resume">
         <div class="histo-case"><div class="n">${total}</div><div class="l">Déploiements</div></div>
         <div class="histo-case"><div class="n" style="color:var(--col-valide)">${reussis}</div><div class="l">Réussis</div></div>
@@ -31404,6 +31442,14 @@ function dessinSonnette(o) {
      ===================================================================== */
   // Meme expression que PACK_ID_VALIDE de backend/src/jobs.js et ha_pack_id.py.
   const PACK_ID_VALIDE = /^[a-z][a-z0-9_]{2,60}_[0-9]{1,3}$/;
+  /* EMPREINTE d'une instance (12/12/2026) : c'est elle que demande la
+     suppression. Meme expression que EMPREINTE_VALIDE de backend/src/jobs.js
+     et FORME de ha_empreinte.py. */
+  const EMPREINTE_VALIDE = /^[0-9a-f]{4}(?:-[0-9a-f]{4}){3}$/;
+  function normaliserEmpreinte(saisie) {
+    const s = String(saisie || '').toLowerCase().replace(/[\s\-_.:]/g, '');
+    return /^[0-9a-f]{16}$/.test(s) ? s.match(/.{4}/g).join('-') : '';
+  }
   const CLE_URL_INSTANCE = 'hadeploy-ha-url';
   /* Packs installes en UN SEUL exemplaire : identifiant FIXE (nom court ->
      identifiant). Meme liste que IDENTIFIANTS_UNIQUES de ha_pack_id.py et de
@@ -31457,11 +31503,13 @@ function dessinSonnette(o) {
     config_cloudflare: { retire: "l'add-on Cloudflared (votre Home Assistant n'est plus joignable par le tunnel)", garde: "le tunnel et ses DNS chez Cloudflare, Nginx Proxy Manager et vos réglages de proxy" },
     config_piece_etiquette_zone: { retire: "les pièces, étages vides et zones que le pack a créés", garde: "les étiquettes (les autres packs s'en servent), vos pièces, étages et zones existants, la zone Maison" }
   };
-  const IDS_FIXES = new Set(Object.values(IDENTIFIANTS_UNIQUES));
   let packDesinstallation = null;
 
-  function identifiantValide(id) { return PACK_ID_VALIDE.test(id || '') || IDS_FIXES.has(id || ''); }
   function moduleDeCle(cle) { return cle === 'test_gratuit' ? 'test-gratuit' : (SERVER_MODULES[cle] || ''); }
+  function cleDeModule(module) {
+    if (module === 'test-gratuit') return 'test_gratuit';
+    return Object.keys(SERVER_MODULES).find(k => SERVER_MODULES[k] === module) || '';
+  }
 
   /* Le petit bouton « Supprimer » de la page de details, a cote d'Ajouter. */
   function boutonSupprimerHtml(cle) {
@@ -31470,37 +31518,17 @@ function dessinSonnette(o) {
               onclick="ouvrirDesinstallation('${cle}')"><i class="fa-solid fa-trash-can"></i></button>`;
   }
 
-  /* Ce que le visiteur a colle -- l'identifiant, le titre de la carte, ou
-     une entite du pack -- ramene a l'identifiant. Miroir de
-     identifiant_depuis_titre (ha_pack_id.py). */
-  function slugIdentifiant(texte) {
-    return String(texte || '').normalize('NFKD').replace(/[̀-ͯ]/g, '')
-      .toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
-  }
-  function identifiantDepuisSaisie(saisie) {
-    let s = String(saisie || '').trim();
-    if (s.includes('.') && !s.includes(' ')) s = s.split('.').slice(1).join('.');
-    s = slugIdentifiant(s);
-    if (identifiantValide(s)) return s;
-    const morceaux = s.split('_');
-    for (let fin = morceaux.length - 1; fin > 1; fin--) {
-      const candidat = morceaux.slice(0, fin).join('_');
-      if (PACK_ID_VALIDE.test(candidat)) return candidat;
-    }
-    return s;
-  }
-
   function majApercuIdentifiant() {
     const saisie = document.getElementById('desinstall-id').value;
     const zone = document.getElementById('desinstall-apercu');
     const champ = document.getElementById('desinstall-id');
     if (!saisie.trim()) { zone.className = 'desinstall-apercu'; zone.innerHTML = ''; return null; }
-    const id = identifiantDepuisSaisie(saisie);
-    const ok = identifiantValide(id);
+    const id = normaliserEmpreinte(saisie);
+    const ok = EMPREINTE_VALIDE.test(id);
     zone.className = 'desinstall-apercu' + (ok ? '' : ' invalide');
     zone.innerHTML = ok
-      ? `<i class="fa-solid fa-circle-check"></i> Identifiant retenu : <code>${echapperHtml(id)}</code>`
-      : `<i class="fa-solid fa-circle-exclamation"></i> Forme attendue : <code>pièce_pack_numéro</code> (ex. salon_lumiere_3). Cliquez sur « ? » pour savoir où le trouver.`;
+      ? `<i class="fa-solid fa-circle-check"></i> Empreinte retenue : <code>${id}</code>`
+      : `<i class="fa-solid fa-circle-exclamation"></i> Forme attendue : <code>xxxx-xxxx-xxxx-xxxx</code> (16 caractères 0-9 et a-f). Cliquez sur « ? » pour savoir où la trouver.`;
     champ.classList.toggle('field-required', !ok);
     return ok ? id : null;
   }
@@ -31519,7 +31547,7 @@ function dessinSonnette(o) {
     try { return localStorage.getItem(CLE_URL_INSTANCE) || ''; } catch (e) { return ''; }
   }
 
-  function ouvrirDesinstallation(cle) {
+  function ouvrirDesinstallation(cle, empreinte) {
     const module = moduleDeCle(cle);
     if (cle && !module) {
       // Pack a venir (Plan...) : il n'a jamais rien installe.
@@ -31538,14 +31566,14 @@ function dessinSonnette(o) {
     document.getElementById('desinstall-perimetre').innerHTML = perim
       ? `<div class="retire"><i class="fa-solid fa-trash-can"></i> <b>Retiré :</b> ${perim.retire} — et le tableau de bord « Accueil » s'il ne lui reste plus aucune vue.</div>
          <div class="garde"><i class="fa-solid fa-shield-halved"></i> <b>Conservé :</b> ${perim.garde}.</div>` : '';
+    // L'EMPREINTE, et non plus l'identifiant (12/12/2026) : un pack unique
+    // (Meteo, HACS...) en a une aussi. Pre-remplie depuis l'espace client.
     const champId = document.getElementById('desinstall-id');
-    champId.value = fixe;
-    champId.readOnly = !!fixe;
-    document.getElementById('desinstall-id-fixe').hidden = !fixe;
-    // `hidden` ne suffit pas : `.help-icon` et `.form-group` posent leur propre `display`.
-    document.getElementById('desinstall-aide-btn').style.display = fixe ? 'none' : '';
+    champId.value = normaliserEmpreinte(empreinte) || '';
+    champId.readOnly = false;
     document.getElementById('desinstall-tuto').hidden = true;
     const groupeCible = document.getElementById('desinstall-cible-groupe');
+    // `hidden` ne suffit pas : `.form-group` pose son propre `display`.
     groupeCible.hidden = fixe !== 'config_hacs';
     groupeCible.style.display = fixe === 'config_hacs' ? '' : 'none';
     document.getElementById('desinstall-cible').value = '';
@@ -31560,7 +31588,7 @@ function dessinSonnette(o) {
     etatBoutonDesinstallation(false);
     document.getElementById('desinstall-modal-overlay').classList.add('active');
     setTimeout(() => document.getElementById(fixe === 'config_hacs' ? 'desinstall-cible'
-                                             : fixe ? 'desinstall-url' : 'desinstall-id').focus(), 50);
+                                             : champId.value ? 'desinstall-url' : 'desinstall-id').focus(), 50);
   }
 
   function fermerDesinstallation() {
@@ -31600,10 +31628,10 @@ function dessinSonnette(o) {
     if (!id) {
       const champ = document.getElementById('desinstall-id');
       champ.focus();
-      erreurDesinstallation("Identifiant manquant ou mal formé : attendu <code>pièce_pack_numéro</code>, ex. <code>salon_lumiere_3</code>.");
+      erreurDesinstallation("Empreinte manquante ou mal formée : attendu <code>xxxx-xxxx-xxxx-xxxx</code>. Vous la trouvez dans votre espace client, « Mes packs installés ».");
       return;
     }
-    if (id === 'config_hacs' && !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(document.getElementById('desinstall-cible').value.trim())) {
+    if (moduleDeCle(packDesinstallation) === 'config-hacs' && !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(document.getElementById('desinstall-cible').value.trim())) {
       document.getElementById('desinstall-cible').focus();
       erreurDesinstallation('Indiquez le dépôt GitHub que le pack HACS a ajouté, sous la forme <code>propriétaire/dépôt</code>.');
       return;
@@ -31614,11 +31642,11 @@ function dessinSonnette(o) {
   /* PACK_MODULE : le pack de la page d'ou part la demande -- le runner
      verifie qu'il correspond a l'identifiant, et refuse sinon. PACK_CIBLE :
      le depot du pack HACS. */
-  function parametresDesinstallation(identifiant) {
-    const p = { PACK_ID: identifiant };
+  function parametresDesinstallation(empreinte) {
+    const p = { PACK_EMPREINTE: empreinte };
     const module = moduleDeCle(packDesinstallation);
     if (module) p.PACK_MODULE = module;
-    if (identifiant === 'config_hacs') p.PACK_CIBLE = document.getElementById('desinstall-cible').value.trim();
+    if (module === 'config-hacs') p.PACK_CIBLE = document.getElementById('desinstall-cible').value.trim();
     return p;
   }
 
@@ -31629,8 +31657,8 @@ function dessinSonnette(o) {
      3. au retour (?ha_job=...), `reprendreDesinstallation` suit l'avancement. */
   async function uninstallPack(identifiant) {
     document.getElementById('desinstall-verif').innerHTML = '';
-    if (!identifiantValide(identifiant)) {
-      erreurDesinstallation('Identifiant de pack invalide.');
+    if (!EMPREINTE_VALIDE.test(identifiant || '')) {
+      erreurDesinstallation('Empreinte invalide.');
       return false;
     }
     const cible = checkInstanceUrl(document.getElementById('desinstall-url').value);
@@ -31660,7 +31688,12 @@ function dessinSonnette(o) {
       });
       let data = {};
       try { data = await res.json(); } catch (e) { /* reponse non JSON */ }
-      if (!res.ok) throw new Error(data.error || `Le serveur a refusé la demande (${res.status}).`);
+      if (!res.ok) {
+        // L'empreinte est rattachee a un compte : sans session, on propose
+        // de se connecter, puis le visiteur relance la suppression.
+        if (data.code === 'compte_requis') ouvrirCompteModal();
+        throw new Error(data.error || `Le serveur a refusé la demande (${res.status}).`);
+      }
       location.assign(data.authorize_url);
       return true;
     } catch (e) {
@@ -31716,7 +31749,7 @@ function dessinSonnette(o) {
       if (suppression) return;
       replaceLine(courante, 'ok', 'Demande prise en charge.');
       // Etape 3/4 — les messages du runner s'y rangent en SOUS-etapes.
-      suppression = logLine(box, 'run', `Suppression du pack <code>${echapperHtml(identifiant || '')}</code> en cours…`);
+      suppression = logLine(box, 'run', `Suppression de l'instance d'empreinte <code>${echapperHtml(identifiant || '')}</code> en cours…`);
       courante = suppression;
     };
     try {
