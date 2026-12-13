@@ -4946,7 +4946,7 @@
       { name: 'eau_piscine', desc: 'Bassin dessiné, filtration dynamique, chimie, PAC, volet, éclairage et hivernage' }
     ],
     interface: [
-      { name: 'interface_pieces', desc: 'Vue d\'ensemble par pièce : personnes, météo, horloge et six familles d\'appareils, pièce par pièce' },
+      { name: 'interface_pieces', desc: 'La carte de la maison à votre thème : personnes, heure et météo, puis étages, pièces, catégories et objets de vos packs installés, avec leur état' },
       { name: 'interface_avatar', desc: `16 avatars d'IA animés (J.A.R.V.I.S., HAL 9000, GLaDOS, T-800…) qui vous écoutent et vous répondent : LLM au choix, voix et contrôle de la maison` },
       { name: 'interface_plan', desc: 'Plan de la maison : vos pièces à leur place, appareils posés dessus' }
     ],
@@ -5142,8 +5142,8 @@
   // Modules déjà finalisés en template (GIF de démonstration + descriptif détaillé)
   const MODULE_MEDIA = {
     interface_pieces: {
-      resume: "Une carte unique pour toute la maison : personnes, météo, horloge, et une pastille par pièce qui dit ce qui s'y passe.",
-      detail: `Un <b>tableau de bord d'ensemble</b>, façon cockpit &mdash; vous ne saisissez que les <b>noms de vos pièces</b> (3 à 15), le pack relit tout ce que Home Assistant sait déjà de chacune. En haut, trois capsules : les <b>personnes</b> du foyer avec un halo qui suit leur zone (vert à la maison, bleu au travail, ambre ailleurs), une <b>horloge</b> avec la date et le prochain rendez-vous de votre agenda, et la <b>météo</b> du jour. En dessous, une pastille par pièce : son icône (déduite de son nom), sa température si elle en a une, et six petites icônes &mdash; <b>Ouverture</b>, <b>Appareil</b>, <b>Lumière</b>, <b>Chauffage</b>, <b>Eau</b>, <b>Sécurité</b> &mdash; qui s'allument dans la couleur de leur famille dès qu'au moins un appareil de cette catégorie est actif dans la pièce, avec sa propre animation (oscillation, pulsation, halo, flamme, onde, battement). Dès qu'une pièce a de l'activité, sa bordure prend un <b>dégradé multicolore tournant</b>, composé UNIQUEMENT des couleurs des catégories actives &mdash; une pièce éteinte reste sobre, grise. Aucun appareil n'est piloté par ce pack : c'est une vue de synthèse, pensée pour cohabiter avec tous les autres.`
+      resume: "Une carte pour parcourir toute la maison aux couleurs de votre thème : vos étages, vos pièces, leurs catégories et chaque objet connecté équipé d'un pack, avec son état ; touchez un objet, une personne, l'heure ou la météo, la carte du pack s'affiche juste en dessous.",
+      detail: `Une <b>carte de navigation</b> de la taille des autres packs (400 &times; 400), aux couleurs du <b>thème choisi</b>, bordée de <b>marron clair</b> &mdash; la couleur de la catégorie Interface &mdash; : fixe au repos, en <b>serpentin</b> dès qu'un objet fonctionne. En haut, les <b>personnes</b> du foyer (1 à 10), avec un halo qui suit leur zone (vert à la maison, bleu au travail, ambre ailleurs) ; juste en dessous, l'<b>heure</b> et la <b>météo</b>. Puis des mini-cartes qui descendent d'un toucher sur leur icône : les <b>étages</b>, les <b>pièces</b> de l'étage, les <b>catégories</b> de la pièce (Ouverture, Appareil, Lumière, Chauffage, Eau, Sécurité, Service), enfin les <b>objets connectés</b> de la catégorie. Chaque mini-carte suit la règle des packs : bordée de la <b>couleur de sa catégorie</b>, fixe quand rien ne fonctionne, <b>serpentin</b> et <b>battement de la texture</b> de la catégorie quand ça fonctionne &mdash; celle d'un objet reprend exactement la bordure de la carte de son pack. Chaque objet dit ce qu'il <b>fait</b> (« Éteint » quand le lave-linge ne tourne pas, sa phase sinon) et, juste en dessous, l'état de son <b>appareil</b> (prise activée ou coupée). Touchez un objet : la <b>carte de son pack</b> s'affiche dessous, telle que vous l'avez installée ; touchez une personne, l'heure ou la météo : la carte de son pack <b>Personne</b>, <b>Temps</b> ou <b>Météo</b>. L'anneau de l'icône touchée prend la bordure de la carte affichée dessous. Chaque thème a sa vue : réinstallez le pack avec un autre thème pour en ajouter une. La carte du dessous s'affiche dans le thème de la carte Pièces quand son pack y est aussi installé, sinon dans le sien : un thème pour Pièces et d'autres en bas se combinent. Seuls figurent les objets pour lesquels un <b>pack est installé</b> ; la carte se met à jour seule quand vous installez ou désinstallez un pack. Rien n'est piloté par ce pack lui-même.`
     },
     appareil_raspberry: {
       resume: `Le Raspberry qui fait tourner votre maison, vivant et aux couleurs de votre thème : processeur, mémoire, disque, température, Zigbee, Wi-Fi, Bluetooth, temps de fonctionnement, consommation, coût et alertes.`,
@@ -6079,27 +6079,25 @@
 
   const PACK_DETAILS = {
     interface_pieces: {
-      intro: `Une seule vue, sans onglet : le bandeau des personnes, de l'horloge et de la météo, puis la grille de vos pièces. Vous ne saisissez que leurs <b>noms</b> &mdash; le pack lit, pour chacune, ce que Home Assistant y a déjà : lumières, prises, volets, capteurs, thermostats, caméras... et en déduit ce qui est actif. <b>Rien n'est piloté</b> : c'est une vue d'ensemble, pas une télécommande.`,
+      intro: `Une vue par thème : la <b>carte de navigation</b> de la maison, aux couleurs de votre thème, et sous elle la <b>carte du pack</b> de ce que vous touchez. Seul le thème se choisit : le pack relit les cartes de vos packs installés, la pièce de chacun (celle saisie à son installation), l'étage de la pièce dans Home Assistant et la famille du pack. <b>Seuls les objets équipés d'un pack apparaissent.</b>`,
       carte: () => 'defaut',
       onglets: [
-        { titre: 'Bandeau', icone: 'fa-users',
-          texte: `Trois capsules. <b>Personnes</b> : les membres du foyer suivis par Home Assistant, chacun avec son avatar et un halo qui dit où il est (vert à la maison, bleu au travail, ambre à une autre zone connue, gris sans position). <b>Horloge</b> : l'heure, la date du jour, et &mdash; si vous avez un agenda &mdash; le titre et la date du prochain événement. <b>Météo</b> : l'icône et la température du moment, avec une bordure qui vire du bleu au rouge selon qu'il fait frais ou chaud.`,
+        { titre: 'Carte de navigation', icone: 'fa-house',
+          texte: `400 &times; 400, comme les autres packs, sur la texture de votre thème, bordée de marron clair (la couleur de la catégorie Interface) : fixe au repos, serpentin dès qu'un objet fonctionne. Le haut reste fixe : les personnes, puis l'heure et la météo. Dessous, une grille de mini-cartes qui descend d'un toucher sur leur icône &mdash; étages, pièces, catégories, objets &mdash; avec un bouton retour et un fil d'Ariane pour remonter. Une maison sur un seul étage s'ouvre directement sur ses pièces.`,
           elements: [
-            { nom: `Personnes`, texte: `jusqu'à six avatars, halo de zone en direct.` },
-            { nom: `Horloge`, texte: `heure, date, prochain rendez-vous de l'agenda choisi.` },
-            { nom: `Météo`, texte: `icône animée selon la condition, température, bordure colorée selon le froid ou la chaleur.` }
+            { nom: `Personnes`, texte: `de 1 à 10 avatars, halo de zone en direct (vert à la maison, bleu au travail, ambre ailleurs, gris sans position). Touchez-en une : sa carte du pack Personne s'affiche dessous.` },
+            { nom: `Heure et météo`, texte: `l'heure et la date dans la langue de votre instance ; l'icône animée, la température et le temps du moment. Touchez l'heure : la carte du pack Temps ; la météo : celle du pack Météo.` },
+            { nom: `Étages`, texte: `ceux de Home Assistant (rez-de-chaussée, étages, extérieur...) ; les pièces sans étage sont regroupées à part. Détails : nombre de pièces et d'objets, catégories présentes.` },
+            { nom: `Pièces`, texte: `l'icône et le nom de la pièce, sa température si un capteur ou un thermostat en publie une, ses catégories.` },
+            { nom: `Catégories`, texte: `Ouverture (blanc), Appareil (vert), Lumière (jaune), Chauffage (rouge), Eau (bleu), Sécurité (violet), Service (multicolore) : nombre d'objets et d'objets actifs.` },
+            { nom: `Objets`, texte: `le nom de votre appareil et le pack qui l'équipe ; ce qu'il fait (« Éteint » quand le lave-linge ne tourne pas, sa phase sinon) et, juste en dessous, l'état de son appareil (prise activée ou coupée).` },
+            { nom: `Bordures`, texte: `la couleur de la catégorie, fixe au repos ; serpentin et battement de la texture de la catégorie quand ça fonctionne. Un objet reprend exactement la bordure de la carte de son pack ; l'anneau de l'icône touchée, celle de la carte affichée dessous.` }
           ] },
-        { titre: 'Grille des pièces', icone: 'fa-border-all',
-          texte: `Une pastille par pièce, trois par rangée. Chacune montre l'icône de la pièce (déduite de son nom : canapé pour un séjour, lit pour une chambre, voiture pour un garage...), son nom, sa température si un capteur ou un thermostat en publie une, puis six petites icônes de catégorie. Une catégorie sans aucun appareil dans cette pièce reste grise et discrète ; dès qu'un appareil de cette famille est actif, son icône s'allume dans la couleur de la famille et s'anime. La bordure de la pièce prend un dégradé tournant fait des couleurs actives &mdash; une seule catégorie active donne une bordure unie, plusieurs donnent un anneau multicolore.`,
+        { titre: 'Carte du pack', icone: 'fa-layer-group',
+          texte: `Sous la carte de navigation, la carte du pack de ce que vous avez touché &mdash; un objet, une personne, l'heure ou la météo &mdash;, relue telle qu'elle est dans votre tableau de bord (jamais recopiée), dans le thème de la carte Pièces si son pack y est installé, sinon dans le sien : toucher autre chose la remplace. Exemple : 1<sup>er</sup> étage &rarr; Chambre 2 &rarr; Chauffage &rarr; Radiateur 3 affiche le pack Thermostat de ce radiateur.`,
           elements: [
-            { nom: `Icône et nom`, texte: `déduits du nom de la pièce que vous avez saisi.` },
-            { nom: `Température`, texte: `un capteur dédié en priorité, sinon celle d'un thermostat de la pièce.` },
-            { nom: `Ouverture`, texte: `blanc &mdash; volets, fenêtres, portes ouvertes.` },
-            { nom: `Appareil`, texte: `vert &mdash; prises, robots, multimédia allumés.` },
-            { nom: `Lumière`, texte: `jaune &mdash; au moins une lumière allumée.` },
-            { nom: `Chauffage`, texte: `rouge &mdash; un thermostat qui n'est pas éteint.` },
-            { nom: `Eau`, texte: `bleu &mdash; une vanne ouverte, une fuite détectée, un chauffe-eau en marche.` },
-            { nom: `Sécurité`, texte: `violet &mdash; mouvement détecté, alarme armée, porte déverrouillée.` }
+            { nom: `Pack absent`, texte: `si le pack Personne, Temps ou Météo n'est pas installé, la carte le dit et invite à l'installer depuis le site.` },
+            { nom: `Mise à jour`, texte: `installer ou désinstaller un pack (Personne, Temps et Météo compris) met la carte de navigation à jour à la fin du déploiement.` }
           ] }
       ]
     },
@@ -8801,18 +8799,21 @@
 
   const MODULE_PARAMS = {
     interface_pieces: [
-      { param: 'PIECES_LISTE', label: 'Vos pièces (3 à 15)', type: 'text', required: true,
-        groupe: '🏠 Pièces',
-        placeholder: 'ex : Salon, Cuisine, Chambre, Garage, Salle de bain, Jardin' },
-      { param: 'PIECES_PERSONNES', label: 'Personnes à afficher', type: 'text', required: false,
+      /* Refonte du 12/12/2026 : la carte montre les packs INSTALLES, rien
+         n'est obligatoire ; les pieces ne servent plus qu'a restreindre. */
+      { param: 'PIECES_LISTE', label: 'Pièces à montrer', type: 'text', required: false,
         groupe: '🔧 Corrections (rarement utiles)',
-        placeholder: 'vide : toutes les personnes suivies par votre instance' },
+        placeholder: 'vide : toutes les pièces où un pack est installé' },
+      { param: 'PIECES_PERSONNES', label: 'Personnes à afficher (1 à 10)', type: 'text', required: false,
+        groupe: '🔧 Corrections (rarement utiles)',
+        placeholder: 'vide : toutes les personnes suivies par votre instance (dix au plus)' },
       { param: 'PIECES_METEO', label: 'Entité météo', type: 'text', required: false,
         groupe: '🔧 Corrections (rarement utiles)',
         placeholder: 'vide : déduite (met.no en priorité)' },
-      { param: 'PIECES_AGENDA', label: 'Agenda (calendriers)', type: 'text', required: false,
-        groupe: '🔧 Corrections (rarement utiles)',
-        placeholder: 'vide : le premier calendrier personnel trouvé' }
+      /* Le theme de la carte Pieces (13/12/2026) : une vue par theme ; une
+         carte de pack affichee dessous l'est dans ce theme quand le pack y est
+         installe, sinon dans le sien. */
+      champThemeSite('PIECES_THEME', 'urban-factory', `🎨 Apparence`)
     ],
     appareil_raspberry: [
       /* Refonte du 13/11/2026 (alignement sur le Lave-linge) : la PIECE est
@@ -10884,11 +10885,12 @@
      supposition. */
   const INCLUS_PACK = {
     interface_pieces:
-      'la vue et son bandeau (personnes, horloge, agenda, météo), '
-      + 'la grille de vos pièces avec leurs six catégories, le capteur '
-      + 'de synthèse créé pour chaque pièce (aucun appareil n\'est '
-      + 'piloté), ainsi que HACS et les cartes personnalisées requises '
-      + '(button-card, stack-in-card, card-mod).',
+      'la vue Pièces de ce thème (une par thème) et sa carte de navigation aux couleurs du thème choisi (personnes, heure, météo, '
+      + 'étages, pièces, catégories et objets de vos packs installés, avec leur état), la carte '
+      + 'du pack de ce que vous touchez affichée dessous (objet, Personne, Temps, Météo), les textures du '
+      + 'thème déposées dans <code>/local/images</code>, l\'add-on <b>File editor</b> '
+      + 'installé s\'il manque (il dépose la carte sur votre instance) et sa '
+      + 'déclaration comme ressource du tableau de bord ; aucun appareil n\'est piloté.',
     appareil_raspberry:
       `la vue et ses trois onglets (une par thème choisi), l'add-on <b>File editor</b> installé s'il `
       + `manque, l'installation du System Monitor s'il manque et la réactivation de ses capteurs utiles, `
@@ -28212,7 +28214,8 @@ function dessinSonnette(o) {
     appareil_voiture: 'voiture',
     appareil_panneau_solaire: 'solaire',
     appareil_sonnette: 'sonnette',
-    interface_avatar: 'avatar-ia'
+    interface_avatar: 'avatar-ia',
+    interface_pieces: 'pieces'
   };
 
   function themeSite(cle) {
