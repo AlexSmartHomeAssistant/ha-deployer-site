@@ -1168,21 +1168,26 @@
     }
 
     /* SOUS-ONGLETS DE CATÉGORIE (horizontaux, sous le titre de la page Module) */
+    /* 24/12/2026 : plus de defilement horizontal (demande du client) — les
+       etiquettes se partagent la largeur et passent a la ligne s'il le faut.
+       `flex-shrink: 0` : dans la colonne de hauteur fixe de l'onglet Packs,
+       un long catalogue (Installation, Configuration) ecrasait la rangee
+       jusqu'a 1 px, et les etiquettes disparaissaient. */
     .subtabs {
       display: flex;
-      overflow-x: auto;
-      gap: 4px;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: thin;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+      overflow: visible;
+      gap: 2px 4px;
       border-bottom: 1px solid var(--card-border);
     }
 
     .subtab {
-      flex: 0 0 auto;
+      flex: 1 1 auto;
       background: none;
       border: none;
       border-bottom: 3px solid transparent;
-      padding: 10px 14px;
+      padding: 10px 9px;
       font-size: 0.85rem;
       font-weight: 700;
       color: var(--text-page-muted);
@@ -1412,6 +1417,8 @@
        (photo detouree dans un petit cadre NOIR sur le theme sombre, BLANC
        sur le theme clair, marques, boutiques de la langue du site). */
     .mat-bloc { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--card-border); }
+    /* Colonne du centre de la fiche : le bloc en est le seul contenu. */
+    .detail-sous-bloc-materiel .mat-bloc { margin-top: 0; padding-top: 0; border-top: 0; }
     .mat-groupe { margin: 0 0 14px 0; }
     .mat-groupe:last-child { margin-bottom: 0; }
     .mat-groupe-titre {
@@ -2075,6 +2082,12 @@
     .detail-sous-bloc-media, .detail-sous-bloc-info, .detail-sous-bloc-action {
       gap: 12px;
       min-width: 0;
+    }
+    /* La Description sous le Visuel quand le Materiel prend le centre
+       (24/12/2026) : separee de la video par un trait, comme un sous-bloc. */
+    .detail-description-sous-visuel {
+      margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--card-border);
+      display: flex; flex-direction: column; gap: 12px;
     }
     @media (min-width: 901px) {
       .detail-haut {
@@ -3278,6 +3291,22 @@
         align-content: stretch;
         overflow: hidden;
       }
+      /* 24/12/2026 : le PARCOURS (quatrieme rangee) ne tenait plus dans la
+         hauteur de l'ecran : la rangee `1fr` des deux blocs tombait a zero
+         (ils restaient en liseres derriere lui) et ses etapes 6 a 10 etaient
+         coupees. L'accueil defile donc : les deux blocs gardent au moins
+         420 px (la video reste lisible), le parcours vient en entier dessous. */
+      #section-accueil .container:has(> .parcours-carte) {
+        grid-template-rows: max-content max-content minmax(420px, 1fr) max-content;
+        overflow-y: auto;
+      }
+      #section-accueil .container > .card.parcours-carte { overflow: visible; flex: none; }
+      /* Sur un ecran peu haut (1366 x 700), ces rangees `auto` cedaient leur
+         hauteur a la rangee des deux blocs (420 px au moins) : l'encart
+         « Soutenir » et le parcours tombaient a 30 px. Ils gardent la leur. */
+      #section-accueil .container:has(> .parcours-carte) > .hero-pitch,
+      #section-accueil .container:has(> .parcours-carte) > .card.soutien-carte,
+      #section-accueil .container:has(> .parcours-carte) > .card.parcours-carte { min-height: max-content; }
       /* `min-height: 0` est indispensable : sans lui un enfant de grille
          refuse de descendre sous la hauteur de son contenu, et la rangee
          `1fr` se remet a deborder. */
@@ -8689,6 +8718,22 @@
        meme ligne. La rangee `.detail-haut` est elle-meme un
        `.detail-sous-bloc` : le trait qui precede les trois captures reste
        donc celui d'avant. */
+    /* 24/12/2026 (demande du client) : un pack qui a du MATERIEL le montre
+       dans la colonne du centre ; sa Description descend alors sous le
+       Visuel, a gauche. Sans materiel, la Description garde le centre. */
+    const materiel = typeof materielHtml === 'function' ? materielHtml(cleModule) : '';
+    const description = `
+          ${titreSousBloc('titre_description', 'Description', 'fa-align-left')}
+          <p class="detail-intro">${traductionPack(cleModule, 'intro') || conf.intro || ''}</p>
+          ${option && option.sous ? `<p class="detail-variante-sous">${
+            /* Sous-titre de la variante dans la langue du visiteur (19/10/2026,
+               pack Lumiere) : `selecteur.options.<valeur>.sous` de la fiche. */
+            (((traductionPack(cleModule, 'selecteur') || {}).options || {})[option.value] || {}).sous
+            || option.sous}</p>` : ''}
+          <!-- « Inclus » suit le descriptif : c'est la suite de la meme
+               phrase — ce que fait le pack, puis ce qu'il apporte. -->
+          ${inclusHtml(cleModule, detailSepare(descriptifDe(cleModule)).inclus)}
+`;
     const presentation = `
       <div class="detail-sous-bloc detail-haut">
         <div class="detail-sous-bloc detail-sous-bloc-media">
@@ -8708,20 +8753,11 @@
                    (themeSite(cleTheme) || {}).clair ? ' clair' : ''}">${texteCommun('texture_a_venir', 'Texture du thème — animation à venir')}</span>` : ''}</div>`
             : `<div class="detail-attente">
                  <i class="fa-solid fa-film"></i> L'animation de ce thème est en cours de préparation.</div>`}
+          ${materiel ? `<div class="detail-description-sous-visuel">${description}</div>` : ''}
         </div>
-        <div class="detail-sous-bloc detail-sous-bloc-info">
-          ${titreSousBloc('titre_description', 'Description', 'fa-align-left')}
-          <p class="detail-intro">${traductionPack(cleModule, 'intro') || conf.intro || ''}</p>
-          ${option && option.sous ? `<p class="detail-variante-sous">${
-            /* Sous-titre de la variante dans la langue du visiteur (19/10/2026,
-               pack Lumiere) : `selecteur.options.<valeur>.sous` de la fiche. */
-            (((traductionPack(cleModule, 'selecteur') || {}).options || {})[option.value] || {}).sous
-            || option.sous}</p>` : ''}
-          <!-- « Inclus » suit le descriptif : c'est la suite de la meme
-               phrase — ce que fait le pack, puis ce qu'il apporte. -->
-          ${inclusHtml(cleModule, detailSepare(descriptifDe(cleModule)).inclus)}
-          ${typeof materielHtml === 'function' ? materielHtml(cleModule) : ''}
-        </div>
+        ${materiel
+          ? `<div class="detail-sous-bloc detail-sous-bloc-info detail-sous-bloc-materiel">${materiel}</div>`
+          : `<div class="detail-sous-bloc detail-sous-bloc-info">${description}</div>`}
         <div class="detail-sous-bloc detail-sous-bloc-action">
           ${titreSousBloc('titre_configuration', 'Configuration', 'fa-sliders')}
           ${champsDetailHtml(cleModule)}
