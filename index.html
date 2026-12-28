@@ -33397,7 +33397,7 @@ const MATERIEL_I18N = {"fr":{"ui":{"titre":"Matériel","obligatoire":"Obligatoir
     // 21/12/2026) : chacune sous son titre numerote, juste apres celles de
     // son type -- le detail du panier ne montrait que la premiere.
     if (AJOUT_SAISIE[item.key] && item.params) {
-      for (let n = 2; n <= 10; n++) {
+      for (let n = 2; n <= 99; n++) {
         affiches.filter(c0 => !c0.repetable).forEach(c0 => {
           const c = champTraduit(item.key, c0);
           const valeur = item.params[`${c0.param}_${n}`];
@@ -34927,13 +34927,21 @@ const MATERIEL_I18N = {"fr":{"ui":{"titre":"Matériel","obligatoire":"Obligatoir
     /* Le Worker refuse une demande de plus de 1 000 000 de caracteres (413) :
        les images du pack Plan, ajoutees a des avatars ou a des photos de
        pieces, peuvent y mener. On le dit avant de partir. */
-    const corps = JSON.stringify({
+    const avatars = avatarsDesOccurrences(items);
+    const demande = () => JSON.stringify({
       ha_url: cible.url, state, mode, items,
       lang: document.documentElement.getAttribute('lang') || 'fr',
       code_maison: mode === 'panier' ? codeOffre() : '',
       accord: mode === 'panier' && accordOffre(),
-      avatars: avatarsDesOccurrences(items)
+      avatars
     });
+    let corps = demande();
+    if (corps.length > 990000) {
+      // Beaucoup de photos de pieces : reduites a la place qui reste.
+      if (bouton) bouton.disabled = true;
+      if (await pezTasserDemande(items, avatars, 985000 - corps.length)) corps = demande();
+      if (bouton) bouton.disabled = false;
+    }
     if (corps.length > 990000) {
       afficherErreurConnexion(mode, planTexte('demande_lourde'));
       return;
@@ -37054,7 +37062,7 @@ const MATERIEL_I18N = {"fr":{"ui":{"titre":"Matériel","obligatoire":"Obligatoir
   /* Une carte par zone (21/12/2026, bouton « + ») : { carte, repere, cercle }
      par suffixe -- '' pour la premiere zone, '_2', '_3'... */
   const pezCartes = {};
-  const PEZ_MAX = 10;
+  const PEZ_MAX = 99;   // pieces, et autant de zones (28/12/2026)
   function pezSuffixe(id) { const m = String(id || '').match(/_(\d+)$/); return m ? '_' + m[1] : ''; }
 
   function pezTexte(cle, defaut) {
@@ -37352,9 +37360,11 @@ const MATERIEL_I18N = {"fr":{"ui":{"titre":"Matériel","obligatoire":"Obligatoir
   /* Ramene une photo sous le plafond de la demande : JPEG, cotes et qualite
      decroissantes jusqu'a ce qu'elle passe. Un GIF anime trop lourd y perd
      son animation (on le dit). */
-  async function pezCompresser(fichier) {
+  async function pezCompresser(fichier, max = PEZ_PHOTO_MAX) {
     const img = await lireImage(fichier);
-    for (const cote of [1280, 1024, 800, 640, 480, 360]) {
+    // Home Assistant montre une piece en 512 px : une photo parmi d'autres ne
+    // depasse pas cette taille.
+    for (const cote of max < PEZ_PHOTO_MAX ? [512, 420, 340, 280, 220, 160] : [1280, 1024, 800, 640, 480, 360]) {
       const k = Math.min(1, cote / Math.max(img.width, img.height));
       const c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
@@ -37363,10 +37373,81 @@ const MATERIEL_I18N = {"fr":{"ui":{"titre":"Matériel","obligatoire":"Obligatoir
       ctx.drawImage(img, 0, 0, c.width, c.height);
       for (const q of [0.85, 0.75, 0.65, 0.55]) {
         const url = c.toDataURL('image/jpeg', q);
-        if (url.length <= PEZ_PHOTO_MAX) return url;
+        if (url.length <= max) return url;
       }
     }
     throw new Error(pezTexte('photo_lourde', 'photo trop lourde.'));
+  }
+
+  /* Beaucoup de pieces (28/12/2026) : toutes les photos d'une demande tiennent
+     ensemble dans `place` caracteres. Les plus lourdes seules sont reduites,
+     toutes au meme plafond. Rend faux si elles n'y tiennent pas. */
+  const PEZ_PHOTO_MIN = 6000;
+  async function pezTasserPhotos(photos, place) {
+    const cles = Object.keys(photos);
+    if (cles.reduce((s, c) => s + photos[c].length, 0) <= place) return true;
+    let reste = place, plafond = 0;
+    const tailles = cles.map(c => photos[c].length).sort((a, b) => a - b);
+    for (let i = 0; i < tailles.length; i++) {
+      plafond = Math.floor(reste / (tailles.length - i));
+      if (tailles[i] > plafond) break;
+      reste -= tailles[i];
+    }
+    if (plafond < PEZ_PHOTO_MIN) return false;
+    try {
+      for (const c of cles) if (photos[c].length > plafond) {
+        photos[c] = await pezCompresser(await (await fetch(photos[c])).blob(), plafond);
+      }
+    } catch (e) { return false; }
+    return true;
+  }
+  /** Les photos de pieces citees par ces occurrences, ramenees a la place qui
+      reste dans la demande (`avatars` est modifie). */
+  async function pezTasserDemande(items, avatars, place) {
+    const photos = {};
+    items.forEach(it => Object.entries(it.params || {}).forEach(([k, v]) => {
+      if (/^PIECE_PHOTO(_\d+)?$/.test(k) && avatars[v]) photos[v] = avatars[v];
+    }));
+    const total = Object.values(photos).reduce((s, v) => s + v.length, 0);
+    if (!total || !await pezTasserPhotos(photos, total + place)) return false;
+    Object.assign(avatars, photos);
+    return true;
+  }
+  /* Le stockage du navigateur est compte (2,5 a 5 millions de signes) : plein,
+     les photos deja posees sont tassees, puis on reessaie une fois. */
+  /* Une photo citee par le panier reste (28/12/2026) : vider la fiche apres
+     « Ajouter » effacait celles des pieces 2 et suivantes, jamais envoyees.
+     Celles que plus rien ne cite partent (`pezMenagePhotos`). */
+  const CLE_PEZ_PHOTOS = 'hadeployer-pez-photos';
+  function pezOublierPhoto(cle) {
+    if (!cle || planDansPanier(cle)) return;
+    try { localStorage.removeItem(cle); } catch (e) { /* ignore */ }
+  }
+  function pezMenagePhotos(nouvelle) {
+    try {
+      const champs = new Set([...document.querySelectorAll(`#detail-corps input[id^="${pezId('PIECE_PHOTO')}"]`)].map(el => el.value));
+      const cles = JSON.parse(localStorage.getItem(CLE_PEZ_PHOTOS) || '[]').filter(c => {
+        if (champs.has(c) || planDansPanier(c)) return true;
+        localStorage.removeItem(c);
+        return false;
+      });
+      localStorage.setItem(CLE_PEZ_PHOTOS, JSON.stringify(nouvelle ? cles.concat(nouvelle) : cles));
+    } catch (e) { /* stockage indisponible */ }
+  }
+  async function pezRangerPhoto(cle, url) {
+    pezMenagePhotos(cle);
+    try { localStorage.setItem(cle, url); return true; } catch (e) { /* plein */ }
+    const photos = {};
+    document.querySelectorAll(`#detail-corps input[id^="${pezId('PIECE_PHOTO')}"]`).forEach(el => {
+      const d = el.value && localStorage.getItem(el.value);
+      if (d) photos[el.value] = d;
+    });
+    if (!await pezTasserPhotos(photos, 900000)) return false;
+    try {
+      Object.entries(photos).forEach(([c, d]) => localStorage.setItem(c, d));
+      localStorage.setItem(cle, url);
+      return true;
+    } catch (e) { return false; }
   }
 
   async function pezFichier(f, sfx = '') {
@@ -37380,12 +37461,17 @@ const MATERIEL_I18N = {"fr":{"ui":{"titre":"Matériel","obligatoire":"Obligatoir
     etat.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
     try {
       let url = await lireDataUrl(f);
-      if (url.length > PEZ_PHOTO_MAX) url = await pezCompresser(f);
       const champ = document.getElementById(id);
+      // Les quatre premieres photos gardent leur finesse ; au-dela, 512 px.
+      const autres = [...document.querySelectorAll(`#detail-corps input[id^="${pezId('PIECE_PHOTO')}"]`)]
+        .filter(el => el !== champ && el.value).length;
+      const max = autres < 4 ? PEZ_PHOTO_MAX : 40000;
+      if (url.length > max) url = await pezCompresser(f, max);
       const cle = 'ha_deploy_avatar_' + Math.random().toString(36).slice(2, 12);
       try {
-        if (champ.value) localStorage.removeItem(champ.value);
-        localStorage.setItem(cle, url);
+        pezOublierPhoto(champ.value);
+        champ.value = '';
+        if (!await pezRangerPhoto(cle, url)) throw new Error('plein');
       } catch (e) {
         etat.textContent = pezTexte('photo_lourde', 'photo trop lourde.');
         return;
@@ -37400,7 +37486,7 @@ const MATERIEL_I18N = {"fr":{"ui":{"titre":"Matériel","obligatoire":"Obligatoir
   function pezRetirerPhoto(sfx = '') {
     const champ = document.getElementById(pezId('PIECE_PHOTO' + sfx));
     if (!champ) return;
-    try { if (champ.value) localStorage.removeItem(champ.value); } catch (e) { /* ignore */ }
+    pezOublierPhoto(champ.value);
     champ.value = '';
     pezMajApercuPhoto(sfx);
   }
@@ -37458,6 +37544,20 @@ const MATERIEL_I18N = {"fr":{"ui":{"titre":"Matériel","obligatoire":"Obligatoir
     const p = pezPosition(sfx), k = pezCartes[sfx];
     if (p && k) { pezPlacer({ lat: p[0], lng: p[1] }, sfx); k.carte.panTo(p); }
     pezMajCercle(sfx);
+  }
+  /* Jusqu'a 99 zones : une carte ne vit que pres de l'ecran. Sortie de la vue,
+     elle est liberee ; sa position est dans les champs, elle y revient. */
+  const PEZ_VUE = typeof IntersectionObserver === 'function' ? new IntersectionObserver(vus => vus.forEach(v => {
+    const sfx = pezSuffixe(v.target.id);
+    if (v.isIntersecting) { if (!pezCartes[sfx] || pezCartes[sfx].carte.getContainer() !== v.target) pezInitCarte(sfx); }
+    else if (pezCartes[sfx] && pezCartes[sfx].carte.getContainer() === v.target) {
+      pezCartes[sfx].carte.remove(); delete pezCartes[sfx];
+    }
+  }), { rootMargin: '400px' }) : null;
+  function pezSuivreCarte(sfx = '') {
+    const div = document.getElementById('pez-carte' + sfx);
+    if (!PEZ_VUE || !div) { pezInitCarte(sfx); return; }
+    PEZ_VUE.unobserve(div); PEZ_VUE.observe(div);
   }
   async function pezInitCarte(sfx = '') {
     const div = document.getElementById('pez-carte' + sfx);
@@ -37598,14 +37698,14 @@ const MATERIEL_I18N = {"fr":{"ui":{"titre":"Matériel","obligatoire":"Obligatoir
     const h = document.getElementById(pezId('ZONE_PASSIVE' + sfx));
     const cb = h && h.parentNode.querySelector('input[type="checkbox"]');
     if (cb) cb.checked = h.value === 'oui';
-    pezInitCarte(sfx);
+    pezSuivreCarte(sfx);
   }
   function pezRetirerBloc(bloc, sfx) {
     const fs = document.querySelector(`#detail-corps fieldset[data-premier="${PEZ_BLOCS[bloc]}NOM${sfx}"]`);
     if (!fs) return;
     if (bloc === 'piece') {
       const photo = document.getElementById(pezId('PIECE_PHOTO' + sfx));
-      try { if (photo && photo.value) localStorage.removeItem(photo.value); } catch (e) { /* ignore */ }
+      if (photo) pezOublierPhoto(photo.value);
     } else if (pezCartes[sfx]) {
       pezCartes[sfx].carte.remove();
       delete pezCartes[sfx];
@@ -37640,7 +37740,7 @@ const MATERIEL_I18N = {"fr":{"ui":{"titre":"Matériel","obligatoire":"Obligatoir
     const h = document.getElementById(pezId('ZONE_PASSIVE'));
     const cb = h && h.parentNode.querySelector('input[type="checkbox"]');
     if (cb) cb.checked = h.value === 'oui';
-    pezInitCarte();
+    pezSuivreCarte();
     pezSuffixes('piece').forEach(sfx => pezArmerBloc('piece', sfx));
     pezSuffixes('zone').forEach(sfx => pezArmerBloc('zone', sfx));
     pezMajBoutons();
