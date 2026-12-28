@@ -1361,7 +1361,7 @@
     .parcours-carte { grid-column: 1 / -1; }
     .parcours-titre { font-size: 1rem; margin-bottom: 8px; color: var(--primary-blue); }
     .parcours-intro { font-size: 0.85rem; color: var(--text-muted); line-height: 1.6; margin: 0 0 12px; }
-    .parcours-liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
+    .parcours-liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 8px; }
     .parcours-etape {
       width: 100%; display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: auto auto; column-gap: 10px;
       align-items: center; text-align: start; font: inherit; cursor: pointer; color: var(--text-main);
@@ -1906,6 +1906,8 @@
     /* Duree estimee (27/12/2026) : meme facture que celle des appareils de
        l'Installation (`.inst-app-duree`). */
     .pack-duree, .detail-duree { font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-align: center; }
+    /* Un tableau dans le texte d'une fiche (Avatar IA) tient sur 320 px. */
+    #section-details table th, #section-details table td { overflow-wrap: anywhere; }
     .detail-duree { font-size: 0.82rem; margin: 14px 0 0; }
     .detail-durees { list-style: none; width: 100%; max-width: 340px; margin: 6px auto 0; padding: 0; font-size: 0.75rem; color: var(--text-muted); }
     .detail-durees li { display: flex; align-items: baseline; gap: 8px; padding: 2px 0; }
@@ -3355,6 +3357,8 @@
         overflow-y: auto;
         padding-right: 4px;
         scrollbar-width: thin;
+        /* Sans couleur, la barre reste BLANCHE sur le theme sombre. */
+        scrollbar-color: color-mix(in srgb, var(--text-muted) 55%, transparent) transparent;
       }
 
       .container::-webkit-scrollbar { width: 8px; }
@@ -3412,7 +3416,11 @@
          coupees. L'accueil defile donc : les deux blocs gardent au moins
          420 px (la video reste lisible), le parcours vient en entier dessous. */
       #section-accueil .container:has(> .parcours-carte) {
-        grid-template-rows: max-content max-content minmax(420px, 1fr) max-content;
+        /* 28/12/2026 : au moins la hauteur du DESCRIPTIF (capture du client :
+           a 420 px, ses derniers paragraphes et ses trois boutons etaient
+           coupes). La page defile deja ; un bloc, lui, n'est jamais tronque
+           (`_controle_coupures.js`). */
+        grid-template-rows: max-content max-content minmax(max-content, 1fr) max-content;
         overflow-y: auto;
       }
       #section-accueil .container > .card.parcours-carte { overflow: visible; flex: none; }
@@ -3431,11 +3439,13 @@
         flex-direction: column;
         overflow: hidden;
       }
+      /* La video garde son 16:9, l'encart « pour les Nuls » dessous : etiree a la hauteur
+         du descriptif, elle devenait plus haute que large. */
       #section-accueil .video-container {
         padding-bottom: 0;
         height: auto;
-        flex: 1;
-        min-height: 0;
+        flex: none;
+        aspect-ratio: 16 / 9;
       }
       /* Le descriptif garde son contenu en haut de sa carte, meme etiree. */
       #section-accueil .container > .card > :not(.video-container) { flex: 0 0 auto; }
@@ -4077,6 +4087,15 @@
         <div class="video-container">
           <iframe src="https://www.youtube.com/embed/LokQyLFPUOA?list=PLHCmYWBoMir-iFsAeatdl_xY1kTKdGPV3" title="Présentation HA-Deploy" allowfullscreen></iframe>
         </div>
+          <!-- Positionnement (19/09/2026, demande du client) : « HA-Deploy pour
+               les Nuls », mis en evidence, et le public vise dit en clair.
+               Sous la video depuis le 28/12/2026 : les deux blocs s'equilibrent. -->
+          <p class="accueil-pour-les-nuls">
+            <span class="accueil-pour-les-nuls-titre"><i class="fa-solid fa-graduation-cap"></i> HA-Deploy pour les Nuls</span>
+            Ce site a été conçu <b>pour tout le monde</b>, afin de <b>démocratiser la domotique sur Home Assistant</b> :
+            il s'adresse aussi bien aux <b>débutants</b>, qui n'ont jamais écrit une ligne de YAML, qu'aux <b>experts</b>,
+            qui veulent un tableau de bord soigné sans y passer leurs soirées.
+          </p>
       </div>
 
       <div class="card">
@@ -4102,14 +4121,6 @@
             <i class="fa-solid fa-circle-check" style="color: var(--col-appareil);"></i>
             L'ensemble des packs a été <b>testé et validé sur les dernières versions</b> des composants
             Home Assistant (Core, Supervisor, HACS et cartes personnalisées).
-          </p>
-          <!-- Positionnement (19/09/2026, demande du client) : « HA-Deploy pour
-               les Nuls », mis en evidence, et le public vise dit en clair. -->
-          <p class="accueil-pour-les-nuls">
-            <span class="accueil-pour-les-nuls-titre"><i class="fa-solid fa-graduation-cap"></i> HA-Deploy pour les Nuls</span>
-            Ce site a été conçu <b>pour tout le monde</b>, afin de <b>démocratiser la domotique sur Home Assistant</b> :
-            il s'adresse aussi bien aux <b>débutants</b>, qui n'ont jamais écrit une ligne de YAML, qu'aux <b>experts</b>,
-            qui veulent un tableau de bord soigné sans y passer leurs soirées.
           </p>
           <div class="descriptif-liens">
             <button type="button" class="descriptif-lien" onclick="switchTab('fonctionnement')"><i class="fa-solid fa-circle-info"></i> Fonctionnement</button>
@@ -32674,6 +32685,10 @@ const MATERIEL_I18N = {"fr":{"ui":{"titre":"Matériel","obligatoire":"Obligatoir
     bulle.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> ${
       message || "Veuillez renseigner cette information avant d'ajouter le pack à votre sélection."}`;
     document.body.appendChild(bulle);
+    // Placee une seule fois, AVANT la fin du defilement, elle restait hors de
+    // l'ecran : un clic sur « Ajouter » semblait sans effet (28/12/2026). Elle
+    // suit donc son champ, et reste toujours dans la fenetre.
+    const placer = () => {
     const r = el.getBoundingClientRect();
     // Au-dessus du champ quand la place existe, en dessous sinon : la bulle
     // ne doit jamais sortir de la fenetre ni masquer le champ qu'elle designe.
@@ -32681,13 +32696,21 @@ const MATERIEL_I18N = {"fr":{"ui":{"titre":"Matériel","obligatoire":"Obligatoir
     // champ qu'elle designe — on montrait un cadre rouge en cachant le nom de
     // ce qu'il fallait remplir.
     const h = bulle.getBoundingClientRect().height;
-    bulle.style.top = (r.bottom + 8 + h <= window.innerHeight - 8
-                       ? r.bottom + 8
-                       : Math.max(8, r.top - h - 8)) + 'px';
+    const haut = r.bottom + 8 + h <= window.innerHeight - 8 ? r.bottom + 8 : r.top - h - 8;
+    bulle.style.top = Math.max(8, Math.min(haut, window.innerHeight - h - 8)) + 'px';
     bulle.style.left = Math.max(8, Math.min(r.left,
       window.innerWidth - bulle.getBoundingClientRect().width - 8)) + 'px';
+    };
+    placer();
+    const suivre = () => {
+      if (bulle.isConnected) return placer();
+      window.removeEventListener('scroll', suivre, true);
+      window.removeEventListener('resize', suivre);
+    };
+    window.addEventListener('scroll', suivre, true);
+    window.addEventListener('resize', suivre);
 
-    const retirer = () => bulle.remove();
+    const retirer = () => { bulle.remove(); suivre(); };
     el.addEventListener('input', retirer, { once: true });
     setTimeout(retirer, 6000);
   }
