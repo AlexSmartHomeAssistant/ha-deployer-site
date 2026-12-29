@@ -32249,8 +32249,8 @@ const MATERIEL_I18N = {"fr":{"ui":{"titre":"Matériel","obligatoire":"Obligatoir
   function materielHtml(pack) {
     const lignes = MATERIEL.packs[pack] || [];
     const machines = String(pack).startsWith('configuration_') || pack === 'appareil_raspberry';
-    // ESPHome : la machine au choix, puis la carte ESP obligatoire (29/12/2026, demande par le client).
-    const machinesDAbord = machines && pack === 'configuration_esphome';
+    // Packs Configuration : la machine au choix, puis l'obligatoire (29/12/2026, demande par le client).
+    const machinesDAbord = String(pack).startsWith('configuration_');
     if (!lignes.length && !machines) return '';
     const t = materielTextes();
     const groupe = (requis) => {
